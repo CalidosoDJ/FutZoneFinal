@@ -15,6 +15,9 @@ from .views import (
     LoginViewSet,
     NotificacionViewSet,
     PublicacionViewSet,
+    ConfiguracionViewSet,
+    PerfilArbitroViewSet,
+    ArbitroPartidosViewSet,
     comunidad_mensajes,
     chat_privado,
     asistente
@@ -32,6 +35,9 @@ router.register("usuarios", UsuarioViewSet, basename="usuarios")
 router.register("login", LoginViewSet, basename="login")
 router.register( "notificaciones",  NotificacionViewSet, basename="notificaciones",)
 router.register(r"publicaciones",PublicacionViewSet,basename="publicaciones")
+router.register(r"configuracion", ConfiguracionViewSet, basename="configuracion")
+router.register(r"perfil-arbitro", PerfilArbitroViewSet, basename="perfil-arbitro")
+router.register(r"arbitro-partidos", ArbitroPartidosViewSet, basename="arbitro-partidos")
 
 # Finalmente, declaramos las URL
 urlpatterns = [

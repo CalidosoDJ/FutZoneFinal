@@ -12,6 +12,7 @@ from rest_framework import serializers
 from .models import Notificaciones
 from rest_framework import serializers
 from .models import Publicaciones
+from .models import ConfiguracionPlataforma
 
 
 class PublicacionSerializer(serializers.ModelSerializer):
@@ -270,16 +271,25 @@ class ReservaSerializer(serializers.ModelSerializer):
 
         total = cancha.precio_hora * duracion_horas
 
+        request = self.context.get('request')
+        if request:
+            req_arb = str(
+                request.data.get('requiere_arbitro', '')
+            ).lower() in ('true', '1', 'si', 'sí')
+
+            if req_arb:
+                config = ConfiguracionPlataforma.objects.first()
+                costo_arbitro = Decimal(
+                    str(getattr(config, 'tarifa_arbitro', None) or '50000')
+                )
+                total += costo_arbitro
+
         return Reservas.objects.create(
             **validated_data,
             total=total,
             estado='pendiente',
             fecha_creacion=timezone.now()
         )
-
-
-
-
 
 class PagoSerializer(serializers.ModelSerializer):
     nombre_usuario = serializers.CharField(
@@ -349,8 +359,6 @@ class PagoSerializer(serializers.ModelSerializer):
         return data
 
 
-
-
 class NotificacionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Notificaciones
@@ -416,3 +424,51 @@ class MensajePrivadoSerializer(serializers.ModelSerializer):
             "leido",
         ]
         read_only_fields = ["id_remitente", "fecha_envio", "leido"]
+
+class ConfiguracionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ConfiguracionPlataforma
+        fields = "__all__"
+        
+from .models import (
+    ArbitroPartidos,
+    ArbitroPartidoResumen,
+    ArbitroPartidoEventos,
+    PerfilArbitro,
+)
+
+class ArbitroPartidoEventoSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ArbitroPartidoEventos
+        fields = "__all__"
+
+
+class ArbitroPartidoResumenSerializer(serializers.ModelSerializer):
+    eventos = ArbitroPartidoEventoSerializer(
+        source="arbitropartidoeventos_set", many=True, read_only=True
+    )
+
+    class Meta:
+        model = ArbitroPartidoResumen
+        fields = "__all__"
+
+
+class ArbitroPartidoSerializer(serializers.ModelSerializer):
+    resumen = ArbitroPartidoResumenSerializer(
+        source="arbitropartidoresumen", read_only=True
+    )
+
+    class Meta:
+        model = ArbitroPartidos
+        fields = "__all__"
+
+
+class PerfilArbitroSerializer(serializers.ModelSerializer):
+    nombre = serializers.CharField(source="id_usuario.nombre_completo", read_only=True)
+    correo = serializers.CharField(source="id_usuario.email", read_only=True)
+    telefono = serializers.CharField(source="id_usuario.telefono", read_only=True)
+    foto = serializers.CharField(source="id_usuario.foto_url", read_only=True)
+
+    class Meta:
+        model = PerfilArbitro
+        fields = "__all__"

@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FaTimes, FaUsers, FaPlus, FaTrash } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function EquiposModal({
     mostrarEquipos,
@@ -12,6 +13,7 @@ export default function EquiposModal({
 }) {
     const [equipo, setEquipo] = useState("");
     const [equipos, setEquipos] = useState([]);
+    const { mostrarAlerta } = useAlert();
 
     useEffect(() => {
         if (!torneo) return;
@@ -31,7 +33,7 @@ export default function EquiposModal({
         if (equipo.trim() === "") return;
 
         if (equipos.length >= maxEquipos) {
-            alert("Ya se alcanzó el máximo de equipos permitidos.");
+            mostrarAlerta("Ya se alcanzó el máximo de equipos permitidos.");
             return;
         }
 
@@ -50,12 +52,12 @@ export default function EquiposModal({
 
     const sortearEquipos = () => {
         if (equipos.length < 2) {
-            alert("Necesitas al menos 2 equipos para realizar el sorteo.");
+            mostrarAlerta("Necesitas al menos 2 equipos para realizar el sorteo.");
             return;
         }
 
         if (equipos.length % 2 !== 0) {
-            alert("El número de equipos debe ser par para realizar el sorteo.");
+            mostrarAlerta("El número de equipos debe ser par para realizar el sorteo.");
             return;
         }
 
@@ -99,7 +101,7 @@ export default function EquiposModal({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert("🎲 Sorteo realizado correctamente.");
+        mostrarAlerta("🎲 Sorteo realizado correctamente.");
     };
 
     const guardarEquipos = () => {

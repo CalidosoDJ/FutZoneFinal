@@ -1,6 +1,7 @@
 "use client";
 
 import { FaTimes } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function TablaPosiciones({
     mostrarTabla,
@@ -12,6 +13,7 @@ export default function TablaPosiciones({
     if (!mostrarTabla || !torneo) return null;
 
     const equipos = torneo.equipos || [];
+    const { mostrarAlerta } = useAlert();
 
     // Estructura inicial de la tabla
     const tabla = equipos.map((equipo) => ({
@@ -76,7 +78,7 @@ export default function TablaPosiciones({
 
     const clasificarSemifinal = () => {
         if (tabla.length < 4) {
-            alert("Se necesitan al menos 4 equipos registrados para generar semifinales.");
+            mostrarAlerta("Se necesitan al menos 4 equipos registrados para generar semifinales.");
             return;
         }
 
@@ -111,7 +113,7 @@ export default function TablaPosiciones({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert("🥇 Semifinales generadas correctamente (1º vs 4º y 2º vs 3º).");
+        mostrarAlerta("🥇 Semifinales generadas correctamente (1º vs 4º y 2º vs 3º).");
     };
 
     return (

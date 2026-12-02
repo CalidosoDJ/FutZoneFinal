@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Eye, EyeOff, ArrowLeft, Check, Loader2 } from "lucide-react";
 import RecuperarPasswordModal from "@/app/components/publico/RecuperarPasswordModal";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function LoginComponent() {
     const router = useRouter();
+    const { mostrarAlerta } = useAlert();
 
     // Estados del formulario
     const [modalAbierto, setModalAbierto] = useState(false);
@@ -61,13 +63,13 @@ export default function LoginComponent() {
                         router.push("/dashboard");
                     }, 1600);
                 } else {
-                    alert(data.message || "No se pudo iniciar sesión con Google");
+                    mostrarAlerta(data.message || "No se pudo iniciar sesión con Google");
                     setCargando(false);
                     setProgreso(0);
                 }
             } catch (err) {
                 console.error("Error al autenticar con Google:", err);
-                alert("Ocurrió un error al conectar con Google.");
+                mostrarAlerta("Ocurrió un error al conectar con Google.");
                 setCargando(false);
                 setProgreso(0);
             }
@@ -109,7 +111,7 @@ export default function LoginComponent() {
         e.preventDefault();
 
         if (!correo || !password) {
-            alert("Por favor ingresa el correo y la contraseña.");
+            mostrarAlerta("Por favor ingresa el correo y la contraseña.");
             return;
         }
 
@@ -135,7 +137,7 @@ export default function LoginComponent() {
             const datos = await respuesta.json();
 
             if (!respuesta.ok) {
-                alert(
+                mostrarAlerta(
                     datos.non_field_errors?.[0] ||
                     datos.detail ||
                     "Correo o contraseña incorrectos"
@@ -148,7 +150,7 @@ export default function LoginComponent() {
             const usuario = datos.usuario;
 
             if (!usuario) {
-                alert("El servidor no devolvió los datos del usuario.");
+                mostrarAlerta("El servidor no devolvió los datos del usuario.");
                 setCargando(false);
                 setProgreso(0);
                 return;
@@ -183,7 +185,7 @@ export default function LoginComponent() {
 
         } catch (error) {
             console.error("Error al iniciar sesión:", error);
-            alert("No se pudo conectar con el servidor Django.");
+            mostrarAlerta("No se pudo conectar con el servidor Django.");
             setCargando(false);
             setProgreso(0);
         }

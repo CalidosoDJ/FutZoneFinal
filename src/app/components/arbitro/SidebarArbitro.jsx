@@ -1,8 +1,10 @@
 "use client";
 
+import { useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useArbitro } from "@/app/context/ArbitroContext";
+import { useAlert } from "@/app/context/AlertContext";
 
 import {
   FaHome,
@@ -16,7 +18,30 @@ import {
 export default function SidebarArbitro() {
   const pathname = usePathname();
   const router = useRouter();
-  const { arbitro } = useArbitro();
+  const { arbitro, notificaciones } = useArbitro();
+  const alertContext = useAlert();
+
+  useEffect(() => {
+    try {
+      const usuario = JSON.parse(localStorage.getItem("usuarioLogueado") || "null");
+      const rol = Number(
+        usuario?.id_rol?.id_rol ??
+        usuario?.id_rol?.id ??
+        usuario?.id_rol ??
+        usuario?.rol?.id_rol ??
+        usuario?.rol?.id
+      );
+
+      // Si no hay sesión o no es Árbitro (rol 3), sacar del panel
+      if (!usuario?.id_usuario || rol !== 3) {
+        router.replace("/login");
+      }
+    } catch {
+      router.replace("/login");
+    }
+  }, [router]);
+
+  const noLeidas = notificaciones.filter((n) => !n.leida).length;
 
   const menu = [
     {
@@ -38,6 +63,7 @@ export default function SidebarArbitro() {
       nombre: "Notificaciones",
       ruta: "/arbitro/notificaciones",
       icono: <FaBell />,
+      badge: noLeidas,
     },
     {
       nombre: "Mi Perfil",
@@ -46,15 +72,24 @@ export default function SidebarArbitro() {
     },
   ];
 
-  // 🌟 FUNCIÓN PARA CERRAR SESIÓN
-  const cerrarSesion = () => {
-    // 1. Limpia las credenciales almacenadas
+  const ejecutarCierre = () => {
     localStorage.removeItem("usuarioLogueado");
     localStorage.removeItem("token");
-    localStorage.removeItem("chat-futzone"); // Opcional, si deseas limpiar el estado
-
-    // 2. Redirige a la pantalla de inicio de sesión
+    localStorage.removeItem("chat-futzone");
     router.push("/login");
+  };
+
+  const cerrarSesion = () => {
+    if (typeof alertContext?.confirmarAccion === "function") {
+      alertContext.confirmarAccion({
+        titulo: "¿Cerrar sesión?",
+        mensaje: "Saldrás del panel del árbitro de FutZone.",
+        textoConfirmar: "Cerrar sesión",
+        onConfirmar: ejecutarCierre,
+      });
+    } else {
+      ejecutarCierre();
+    }
   };
 
   return (
@@ -67,15 +102,24 @@ export default function SidebarArbitro() {
 
         <div className="p-6 flex items-center gap-4">
           <img
-            src={arbitro?.foto || "/images/default-avatar.png"}
+            src={arbitro?.foto || "https://i.pravatar.cc/300?img=15"}
             alt={arbitro?.nombre || "Árbitro"}
             className="w-14 h-14 rounded-full border-2 border-green-500 object-cover bg-slate-800"
           />
 
-          <div>
-            <h2 className="font-semibold">{arbitro?.nombre || "Árbitro"}</h2>
-            <p className="text-sm text-gray-400">{arbitro?.categoria || "General"}</p>
-            <span className="text-green-400 text-xs">🟢 Disponible</span>
+          <div className="min-w-0">
+            <h2 className="font-semibold truncate">
+              {arbitro?.nombre || "Árbitro"}
+            </h2>
+            <p className="text-sm text-gray-400 truncate">
+              {arbitro?.categoria || "Árbitro Oficial"}
+            </p>
+            <span
+              className={`text-xs font-medium ${arbitro?.disponible ? "text-green-400" : "text-slate-400"
+                }`}
+            >
+              {arbitro?.disponible ? "🟢 Disponible" : "⚪ No disponible"}
+            </span>
           </div>
         </div>
 
@@ -84,19 +128,26 @@ export default function SidebarArbitro() {
             <Link
               key={item.ruta}
               href={item.ruta}
-              className={`flex items-center gap-4 px-8 py-4 transition ${pathname === item.ruta
-                  ? "bg-green-600 font-semibold"
-                  : "hover:bg-slate-800 text-gray-300 hover:text-white"
+              className={`flex items-center justify-between px-8 py-4 transition ${pathname === item.ruta
+                ? "bg-green-600 font-semibold text-white"
+                : "hover:bg-slate-800 text-gray-300 hover:text-white"
                 }`}
             >
-              <span className="text-xl">{item.icono}</span>
-              {item.nombre}
+              <span className="flex items-center gap-4">
+                <span className="text-xl">{item.icono}</span>
+                {item.nombre}
+              </span>
+
+              {item.badge > 0 && (
+                <span className="px-2.5 py-0.5 text-xs font-bold rounded-full bg-red-500 text-white">
+                  {item.badge}
+                </span>
+              )}
             </Link>
           ))}
         </nav>
       </div>
 
-      {/* 🌟 BOTÓN CON EVENTO ONCLICK Y ESTILOS MEJORADOS */}
       <div className="p-6 border-t border-slate-700">
         <button
           onClick={cerrarSesion}

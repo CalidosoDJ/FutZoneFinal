@@ -17,6 +17,7 @@ import {
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useAlert } from "@/app/context/AlertContext";
 
 function convertirHora24(hora12) {
     const [horaTexto, periodo] = hora12.split(" ");
@@ -30,6 +31,7 @@ function convertirHora24(hora12) {
 
 export default function ReservaCancha({ cancha }) {
     const router = useRouter();
+    const { mostrarAlerta } = useAlert();
 
     const [reservaCreada, setReservaCreada] = useState(null);
     const [cargandoReserva, setCargandoReserva] = useState(false);
@@ -81,8 +83,8 @@ export default function ReservaCancha({ cancha }) {
                         horaFin: reserva.hora_fin,
                         precio: Number(reserva.total ?? reserva.precio ?? cancha?.precio ?? 0),
                         total: Number(reserva.total ?? reserva.precio ?? cancha?.precio ?? 0),
-                        requiereArbitro: false,
-                        tipoArbitro: null,
+                        requiereArbitro: Boolean(reserva.requiere_arbitro),
+                        tipoArbitro: reserva.tipo_arbitro || null,
                         estado: reserva.estado,
                     };
                 });
@@ -111,7 +113,7 @@ export default function ReservaCancha({ cancha }) {
 
     const reservarAhora = async () => {
         if (!fecha || !hora) {
-            alert("Selecciona una fecha y una hora.");
+            mostrarAlerta("Selecciona una fecha y una hora.");
             return;
         }
 
@@ -122,7 +124,7 @@ export default function ReservaCancha({ cancha }) {
         hoy.setHours(0, 0, 0, 0);
         const fechaElegida = new Date(`${fecha}T00:00:00`);
         if (fechaElegida < hoy) {
-            alert("No puedes reservar una fecha que ya pasó.");
+            mostrarAlerta("No puedes reservar una fecha que ya pasó.");
             return;
         }
 
@@ -130,13 +132,13 @@ export default function ReservaCancha({ cancha }) {
         try {
             usuarioLogueado = JSON.parse(localStorage.getItem("usuarioLogueado") || "null");
         } catch {
-            alert("No se pudo leer la sesión. Inicia sesión nuevamente.");
+            mostrarAlerta("No se pudo leer la sesión. Inicia sesión nuevamente.");
             router.push("/login");
             return;
         }
 
         if (!usuarioLogueado?.id_usuario) {
-            alert("Debes iniciar sesión para reservar.");
+            mostrarAlerta("Debes iniciar sesión para reservar.");
             router.push("/login");
             return;
         }
@@ -149,31 +151,21 @@ export default function ReservaCancha({ cancha }) {
             usuarioLogueado.rol?.id_rol ??
             usuarioLogueado.rol?.id;
 
-        // Convertir el rol a número
         const idRol = Number(rolUsuario);
-
-        console.log("Rol original:", usuarioLogueado.id_rol);
-        console.log("Usuario conectado:", usuarioLogueado);
-        console.log("Rol detectado:", idRol);
 
         // Validar que sea jugador
         if (idRol !== 2) {
-            alert("Debes ingresar con una cuenta de jugador.");
+            mostrarAlerta("Debes ingresar con una cuenta de jugador.");
             return;
         }
 
         if (!cancha?.id) {
-            alert("No se encontró el identificador de la cancha.");
-            return;
-        }
-
-        if (requiereArbitro) {
-            alert("El servicio de árbitro todavía no está integrado con la base de datos. Por ahora, reserva la cancha sin ese servicio.");
+            mostrarAlerta("No se encontró el identificador de la cancha.");
             return;
         }
 
         if (horarioReservado(hora)) {
-            alert("Ese horario ya está reservado. Selecciona otro.");
+            mostrarAlerta("Ese horario ya está reservado. Selecciona otro.");
             return;
         }
 
@@ -196,6 +188,8 @@ export default function ReservaCancha({ cancha }) {
                     fecha_reserva: fecha,
                     hora_inicio: horaInicio,
                     hora_fin: horaFin,
+                    requiere_arbitro: requiereArbitro,
+                    tipo_arbitro: requiereArbitro ? tipoArbitro : null,
                 }),
             });
 
@@ -211,13 +205,15 @@ export default function ReservaCancha({ cancha }) {
                                 : JSON.stringify(mensajes);
                         return `${campo}: ${texto}`;
                     })
-                    .join("\\n");
+                    .join("\n");
 
-                alert(errores || "No fue posible registrar la reserva. Verifica la fecha y el horario.");
+                mostrarAlerta(errores || "No fue posible registrar la reserva. Verifica la fecha y el horario.");
                 return;
             }
 
-            const totalServidor = Number(datos.total ?? cancha.precio);
+            const totalCalculadoLocal = Number(cancha.precio || 0) + (requiereArbitro ? 50000 : 0);
+            const totalServidor = Number(datos.total ?? totalCalculadoLocal);
+
             const nuevaReserva = {
                 id: datos.id_reserva ?? datos.id ?? Date.now(),
                 canchaId: Number(datos.id_cancha?.id_cancha ?? datos.id_cancha?.id ?? datos.id_cancha ?? cancha.id),
@@ -227,9 +223,9 @@ export default function ReservaCancha({ cancha }) {
                 horaInicio: datos.hora_inicio || horaInicio,
                 horaFin: datos.hora_fin || horaFin,
                 precio: Number(cancha.precio || totalServidor),
-                total: Number.isFinite(totalServidor) ? totalServidor : Number(cancha.precio || 0),
-                requiereArbitro: false,
-                tipoArbitro: null,
+                total: Number.isFinite(totalServidor) ? totalServidor : totalCalculadoLocal,
+                requiereArbitro,
+                tipoArbitro: requiereArbitro ? tipoArbitro : null,
                 direccion: cancha.direccion,
                 imagen: cancha.imagen,
                 estado: datos.estado || "Confirmada",
@@ -239,14 +235,16 @@ export default function ReservaCancha({ cancha }) {
             setReservaCreada(nuevaReserva);
             setMostrarModal(true);
 
-            // Guardar notificación solo cuando Django confirme la reserva.
+            // Guardar notificación local complementaria
             try {
                 const notificaciones = JSON.parse(localStorage.getItem("notificaciones") || "[]");
                 const nuevaNotificacion = {
                     id: Date.now(),
                     tipo: "reserva",
                     titulo: "Nueva reserva",
-                    mensaje: `Se ha realizado una nueva reserva de cancha: ${cancha.nombre}.`,
+                    mensaje: requiereArbitro
+                        ? `Reserva en ${cancha.nombre} creada y solicitud de árbitro (${tipoArbitro}) enviada.`
+                        : `Se ha realizado una nueva reserva de cancha: ${cancha.nombre}.`,
                     tiempo: "Hace unos segundos",
                     icono: "CalendarCheck",
                     leida: false,
@@ -258,7 +256,7 @@ export default function ReservaCancha({ cancha }) {
             }
         } catch (error) {
             console.error("Error al crear la reserva:", error);
-            alert("No fue posible conectar con el servidor. Verifica que el backend de Django esté funcionando.");
+            mostrarAlerta("No fue posible conectar con el servidor. Verifica que el backend de Django esté funcionando.");
         } finally {
             setCargandoReserva(false);
         }
@@ -338,7 +336,7 @@ export default function ReservaCancha({ cancha }) {
                                     min={new Date().toISOString().split("T")[0]}
                                     value={fecha}
                                     onChange={(e) => setFecha(e.target.value)}
-                                    className="w-full text-gray-800 border border-gray-300 rounded-xl p-4 text-gray-800 outline-none focus:ring-2 focus:ring-green-600"
+                                    className="w-full text-gray-800 border border-gray-300 rounded-xl p-4 outline-none focus:ring-2 focus:ring-green-600"
                                 />
                             </div>
 
@@ -483,6 +481,13 @@ export default function ReservaCancha({ cancha }) {
                                         <span className="font-bold text-green-600">${cancha.precio.toLocaleString("es-CO")}</span>
                                     </div>
 
+                                    {requiereArbitro && (
+                                        <div className="flex justify-between items-center text-sm">
+                                            <span className="text-gray-500">Árbitro ({tipoArbitro})</span>
+                                            <span className="font-bold text-green-600">+ $50.000</span>
+                                        </div>
+                                    )}
+
                                     <div className="flex justify-between text-gray-800 items-center text-xl font-bold pt-4 border-t">
                                         <span>Total</span>
                                         <span className="text-green-600">
@@ -511,7 +516,11 @@ export default function ReservaCancha({ cancha }) {
                         <div className="text-center">
                             <div className="text-5xl mb-3">✅</div>
                             <h2 className="text-2xl font-bold text-green-600">¡Reserva Confirmada!</h2>
-                            <p className="text-gray-500 text-sm mt-1">Tu reserva fue realizada exitosamente.</p>
+                            <p className="text-gray-500 text-sm mt-1">
+                                {reservaCreada?.requiereArbitro
+                                    ? "Tu reserva fue creada y se envió la solicitud al árbitro."
+                                    : "Tu reserva fue realizada exitosamente."}
+                            </p>
                         </div>
 
                         <div className="mt-6 space-y-3 bg-gray-50 p-4 rounded-2xl border border-gray-100 text-sm">

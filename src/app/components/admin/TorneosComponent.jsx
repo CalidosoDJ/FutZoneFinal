@@ -9,6 +9,7 @@ import TablaPosiciones from "./TablaPosiciones";
 import SemifinalComponent from "./SemifinalComponent";
 import FinalComponent from "./FinalComponent";
 import LlavesComponent from "./LlavesComponent";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function TorneosComponent() {
     const [torneos, setTorneos] = useState([]);
@@ -23,6 +24,7 @@ export default function TorneosComponent() {
     const [mostrarSemifinal, setMostrarSemifinal] = useState(false);
     const [mostrarFinal, setMostrarFinal] = useState(false);
     const [mostrarLlaves, setMostrarLlaves] = useState(false);
+    const { mostrarAlerta, confirmarAccion } = useAlert();
 
     const [formulario, setFormulario] = useState({
         id: "",
@@ -66,12 +68,19 @@ export default function TorneosComponent() {
 
     const partidos = torneos.length * 4;
 
-    const eliminarTorneo = (id) => {
-        if (!confirm("¿Eliminar este torneo?")) return;
+    const eliminarTorneo = async (id) => {
+        const confirmado = await confirmarAccion(
+            "Esta acción eliminará el torneo de forma permanente. ¿Deseas continuar?",
+            "¿Eliminar este torneo?"
+        );
+
+        if (!confirmado) return;
 
         const nuevos = torneos.filter((t) => t.id !== id);
         setTorneos(nuevos);
         localStorage.setItem("torneos", JSON.stringify(nuevos));
+
+        mostrarAlerta("Torneo eliminado correctamente.", "exito");
     };
 
     if (!cargado) return null; // Evita el desajuste de renderizado previo a montar en el cliente
@@ -222,10 +231,10 @@ export default function TorneosComponent() {
                                         <td>
                                             <span
                                                 className={`px-3 py-1 rounded-full text-sm font-semibold ${t.estado === "Activo"
-                                                        ? "bg-green-100 text-green-700"
-                                                        : t.estado === "En curso"
-                                                            ? "bg-blue-100 text-blue-700"
-                                                            : "bg-red-100 text-red-700"
+                                                    ? "bg-green-100 text-green-700"
+                                                    : t.estado === "En curso"
+                                                        ? "bg-blue-100 text-blue-700"
+                                                        : "bg-red-100 text-red-700"
                                                     }`}
                                             >
                                                 {t.estado}

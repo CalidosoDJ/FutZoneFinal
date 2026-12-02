@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { FaTimes } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 const API_RESERVAS = "http://127.0.0.1:8000/api/reservas/";
 const API_USUARIOS = "http://127.0.0.1:8000/api/usuarios/";
@@ -23,6 +24,7 @@ export default function PagoModal({
     const [cargando, setCargando] = useState(false);
     const [guardando, setGuardando] = useState(false);
     const [error, setError] = useState("");
+    const { mostrarAlerta } = useAlert();
 
     const generarReferencia = () => {
         const fecha = new Date();
@@ -220,17 +222,17 @@ export default function PagoModal({
 
     const guardarPago = async () => {
         if (!formulario.idReserva) {
-            alert("Selecciona una reserva.");
+            mostrarAlerta("Selecciona una reserva.");
             return;
         }
 
         if (formulario.metodo === "Nequi" && !archivoComprobante) {
-            alert("Adjunta el comprobante de Nequi.");
+            mostrarAlerta("Adjunta el comprobante de Nequi.");
             return;
         }
 
         if (formulario.metodo === "Nequi" && !formulario.referenciaNequi.trim()) {
-            alert("Escribe la referencia de la transacción de Nequi.");
+            mostrarAlerta("Escribe la referencia de la transacción de Nequi.");
             return;
         }
 
@@ -270,7 +272,7 @@ export default function PagoModal({
                 localStorage.setItem("referenciasPagos", JSON.stringify(refsLocales));
             }
 
-            alert(
+            mostrarAlerta(
                 formulario.metodo === "Nequi"
                     ? "Comprobante registrado. El pago está pendiente de verificación."
                     : "Pago en efectivo registrado y reserva confirmada."
@@ -280,7 +282,7 @@ export default function PagoModal({
             setMostrarModal(false);
         } catch (err) {
             console.error("Error guardando pago:", err);
-            alert(err.message || "Error al guardar el pago.");
+            mostrarAlerta(err.message || "Error al guardar el pago.");
         } finally {
             setGuardando(false);
         }

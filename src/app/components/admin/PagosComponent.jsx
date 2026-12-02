@@ -4,6 +4,7 @@ import { useEffect, useState, useCallback } from "react";
 import DetallePagoModal from "./DetallePagoModal";
 import FacturaModal from "./FacturaModal";
 import PagoModal from "./PagoModal";
+import { useAlert } from "@/app/context/AlertContext";
 import {
     FaSearch,
     FaMoneyBillWave,
@@ -25,6 +26,7 @@ export default function PagosComponent() {
     const [mostrarDetalle, setMostrarDetalle] = useState(false);
     const [pagoSeleccionado, setPagoSeleccionado] = useState(null);
     const [mostrarFactura, setMostrarFactura] = useState(false);
+    const { mostrarAlerta } = useAlert();
 
     const [formulario, setFormulario] = useState({
         idReserva: "",
@@ -99,11 +101,11 @@ export default function PagosComponent() {
                 throw new Error(err.error || "No se pudo aprobar el pago.");
             }
 
-            alert("Pago aprobado y reserva confirmada correctamente.");
+            mostrarAlerta("Pago aprobado y reserva confirmada correctamente.");
             await cargarPagos();
         } catch (error) {
             console.error("Error aprobando pago:", error);
-            alert(error.message);
+            mostrarAlerta(error.message);
         }
     };
 
@@ -119,11 +121,11 @@ export default function PagosComponent() {
                 throw new Error(err.error || "No se pudo rechazar el pago.");
             }
 
-            alert("Pago rechazado. Se notificó al jugador.");
+            mostrarAlerta("Pago rechazado. Se notificó al jugador.");
             await cargarPagos();
         } catch (error) {
             console.error("Error rechazando pago:", error);
-            alert(error.message);
+            mostrarAlerta(error.message);
         }
     };
 
@@ -139,7 +141,7 @@ export default function PagosComponent() {
             await cargarPagos();
         } catch (error) {
             console.error("Error eliminando pago:", error);
-            alert(error.message);
+            mostrarAlerta(error.message);
         }
     };
 
@@ -256,10 +258,10 @@ export default function PagosComponent() {
                                         <td>
                                             <span
                                                 className={`px-3 py-1 rounded-full text-sm font-semibold ${p.estado === "Pagado"
-                                                        ? "bg-green-100 text-green-700"
-                                                        : p.estado === "Pendiente"
-                                                            ? "bg-yellow-100 text-yellow-700"
-                                                            : "bg-red-100 text-red-700"
+                                                    ? "bg-green-100 text-green-700"
+                                                    : p.estado === "Pendiente"
+                                                        ? "bg-yellow-100 text-yellow-700"
+                                                        : "bg-red-100 text-red-700"
                                                     }`}
                                             >
                                                 {p.estado}

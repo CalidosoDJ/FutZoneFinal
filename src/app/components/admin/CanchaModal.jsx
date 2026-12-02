@@ -3,6 +3,7 @@
 
 import { FaTimes } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import { usemostrarAlerta } from "@/app/context/AlertContext";
 
 export default function CanchaModal({
     mostrarModal,
@@ -14,6 +15,7 @@ export default function CanchaModal({
     editando,
 }) {
     const [preview, setPreview] = useState("");
+    const { mostrarAlerta } = useAlert();
 
     useEffect(() => {
         setPreview(formulario.imagen || "");
@@ -25,13 +27,13 @@ export default function CanchaModal({
         if (!archivo) return;
 
         if (!archivo.type.startsWith("image/")) {
-            alert("Selecciona un archivo de imagen válido.");
+            mostrarAlerta("Selecciona un archivo de imagen válido.");
             e.target.value = "";
             return;
         }
 
         if (archivo.size > 5 * 1024 * 1024) {
-            alert("La imagen no puede superar los 5 MB.");
+            mostrarAlerta("La imagen no puede superar los 5 MB.");
             e.target.value = "";
             return;
         }

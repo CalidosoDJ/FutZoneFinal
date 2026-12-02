@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Image from "next/image";
 import { FaTimes, FaQrcode, FaMoneyBillWave } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function PagarReservaModal({
   mostrarModal,
@@ -10,6 +11,8 @@ export default function PagarReservaModal({
   reservaSeleccionada,
   onPagoExitoso,
 }) {
+  const { mostrarAlerta } = useAlert();
+
   const [metodo, setMetodo] = useState("Nequi");
   const [referenciaNequi, setReferenciaNequi] = useState("");
   const [archivoComprobante, setArchivoComprobante] = useState(null);
@@ -39,13 +42,13 @@ export default function PagarReservaModal({
     if (!archivo) return;
 
     if (!["image/jpeg", "image/png", "application/pdf"].includes(archivo.type)) {
-      alert("Solo se permiten archivos JPG, PNG o PDF.");
+      mostrarAlerta("Solo se permiten archivos JPG, PNG o PDF.");
       e.target.value = "";
       return;
     }
 
     if (archivo.size > 5 * 1024 * 1024) {
-      alert("El archivo no puede superar los 5 MB.");
+      mostrarAlerta("El archivo no puede superar los 5 MB.");
       e.target.value = "";
       return;
     }
@@ -61,11 +64,11 @@ export default function PagarReservaModal({
   const confirmarPago = async () => {
     if (metodo === "Nequi") {
       if (!referenciaNequi.trim()) {
-        alert("Por favor ingresa la referencia de la transacción de Nequi.");
+        mostrarAlerta("Por favor ingresa la referencia de la transacción de Nequi.");
         return;
       }
       if (!archivoComprobante) {
-        alert("Por favor adjunta el comprobante de pago.");
+        mostrarAlerta("Por favor adjunta el comprobante de pago.");
         return;
       }
     }
@@ -108,7 +111,7 @@ export default function PagarReservaModal({
         }
       }
 
-      alert(
+      mostrarAlerta(
         metodo === "Nequi"
           ? "¡Comprobante enviado con éxito! Quedará aprobado tras la verificación del administrador."
           : "¡Reserva confirmada para pago en efectivo en sede!"
@@ -118,7 +121,7 @@ export default function PagarReservaModal({
       setMostrarModal(false);
     } catch (err) {
       console.error("Error al procesar el pago:", err);
-      alert(err.message || "Hubo un error al registrar el pago.");
+      mostrarAlerta(err.message || "Hubo un error al registrar el pago.");
     } finally {
       setEnviando(false);
     }
@@ -181,8 +184,8 @@ export default function PagarReservaModal({
                 type="button"
                 onClick={() => setMetodo("Nequi")}
                 className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition cursor-pointer ${metodo === "Nequi"
-                    ? "border-emerald-600 bg-emerald-50/60 text-emerald-800 font-bold shadow-xs"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  ? "border-emerald-600 bg-emerald-50/60 text-emerald-800 font-bold shadow-xs"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   }`}
               >
                 <FaQrcode size={22} className="text-emerald-600" />
@@ -193,8 +196,8 @@ export default function PagarReservaModal({
                 type="button"
                 onClick={() => setMetodo("Efectivo")}
                 className={`p-4 rounded-2xl border flex flex-col items-center gap-2 transition cursor-pointer ${metodo === "Efectivo"
-                    ? "border-emerald-600 bg-emerald-50/60 text-emerald-800 font-bold shadow-xs"
-                    : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
+                  ? "border-emerald-600 bg-emerald-50/60 text-emerald-800 font-bold shadow-xs"
+                  : "border-slate-200 bg-white text-slate-600 hover:border-slate-300"
                   }`}
               >
                 <FaMoneyBillWave size={22} className="text-emerald-600" />

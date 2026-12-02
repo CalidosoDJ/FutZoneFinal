@@ -12,6 +12,7 @@ import {
 } from "react-icons/fa";
 import PromocionModal from "./PromocionModal";
 import VerPromocionModal from "./VerPromocionModal";
+import { useAlert } from "@/app/context/AlertContext";
 
 const API_URL = "http://127.0.0.1:8000/api/publicaciones/";
 
@@ -30,6 +31,7 @@ export default function PromocionesComponent() {
   const [editando, setEditando] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
+  const { mostrarAlerta } = useAlert();
 
   const cargarPublicaciones = useCallback(async () => {
     try {
@@ -80,7 +82,7 @@ export default function PromocionesComponent() {
         actuales.filter((p) => p.id_publicacion !== id)
       );
     } catch (err) {
-      alert(err.message || "Error al eliminar.");
+      mostrarAlerta(err.message || "Error al eliminar.");
     }
   };
 
@@ -178,11 +180,10 @@ export default function PromocionesComponent() {
 
                   <td>
                     <span
-                      className={`px-3 py-1 rounded-full text-sm font-semibold ${
-                        p.estado === "Publicado"
-                          ? "bg-green-100 text-green-700"
-                          : "bg-yellow-100 text-yellow-700"
-                      }`}
+                      className={`px-3 py-1 rounded-full text-sm font-semibold ${p.estado === "Publicado"
+                        ? "bg-green-100 text-green-700"
+                        : "bg-yellow-100 text-yellow-700"
+                        }`}
                     >
                       {p.estado}
                     </span>

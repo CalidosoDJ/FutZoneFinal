@@ -42,7 +42,9 @@ import {
 
 const API_URL = (
     process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
-).replace(/\/$/, "");
+)
+    .replace(/\/$/, "")
+    .replace(/\/api$/, "");
 
 const ENDPOINTS = {
     reservas: "/api/reservas/",
@@ -54,6 +56,7 @@ const ENDPOINTS = {
     torneos: "/api/torneos/",
     promociones: "/api/promociones/",
 };
+const SECCIONES_PRINCIPALES = ["reservas", "pagos", "canchas", "usuarios"];
 
 const COLORES = {
     verde: "#16a34a",
@@ -214,32 +217,42 @@ export default function ReportesComponent() {
         const resultados = {};
         const nuevosErrores = {};
 
+        const consultarEndpoint = async (endpoint) => {
+            const urlConBarra = `${API_URL}${endpoint}`;
+            let res = await fetch(urlConBarra, {
+                method: "GET",
+                headers: { Accept: "application/json" },
+                cache: "no-store",
+            });
+
+            // Fallback si Django no usa barra final
+            if (res.status === 404 && endpoint.endsWith("/")) {
+                res = await fetch(urlConBarra.slice(0, -1), {
+                    method: "GET",
+                    headers: { Accept: "application/json" },
+                    cache: "no-store",
+                });
+            }
+
+            return res;
+        };
+
         const peticiones = Object.entries(ENDPOINTS).map(
             async ([nombre, endpoint]) => {
                 try {
-                    const respuesta = await fetch(
-                        `${API_URL}${endpoint}`,
-                        {
-                            method: "GET",
-                            headers: {
-                                Accept: "application/json",
-                            },
-                            cache: "no-store",
-                        }
-                    );
+                    const respuesta = await consultarEndpoint(endpoint);
 
                     if (!respuesta.ok) {
-                        throw new Error(
-                            `Error ${respuesta.status}`
-                        );
+                        throw new Error(`Error ${respuesta.status}`);
                     }
 
                     const contenido = await respuesta.json();
-
                     resultados[nombre] = obtenerLista(contenido);
                 } catch (error) {
                     resultados[nombre] = [];
-                    nuevosErrores[nombre] = error.message;
+                    if (SECCIONES_PRINCIPALES.includes(nombre)) {
+                        nuevosErrores[nombre] = `${error.message} (${API_URL}${endpoint})`;
+                    }
                 }
             }
         );
@@ -318,10 +331,25 @@ export default function ReportesComponent() {
     // Ingresos estimados a partir de reservas confirmadas.
     // No equivale necesariamente a pagos efectivamente recibidos.
 
-    const ingresosConfirmados = reservasConfirmadas.reduce(
-        (total, reserva) => total + obtenerValor(reserva),
-        0
+    const pagosAprobados = useMemo(
+        () =>
+            pagos.filter((p) =>
+                ["aprobado", "pagado", "confirmado", "completado"].includes(
+                    obtenerEstado(p)
+                )
+            ),
+        [pagos]
     );
+
+    const ingresosConfirmados = useMemo(() => {
+        if (pagosAprobados.length > 0) {
+            return pagosAprobados.reduce((acc, p) => acc + obtenerValor(p), 0);
+        }
+        return reservasConfirmadas.reduce(
+            (total, reserva) => total + obtenerValor(reserva),
+            0
+        );
+    }, [pagosAprobados, reservasConfirmadas]);
 
     const totalReservas = reservas.length;
 
@@ -578,9 +606,8 @@ export default function ReportesComponent() {
 
         return (
             <span
-                className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${
-                    estilos[valor] || "bg-slate-100 text-slate-600"
-                }`}
+                className={`inline-flex px-3 py-1 rounded-full text-xs font-semibold ${estilos[valor] || "bg-slate-100 text-slate-600"
+                    }`}
             >
                 {estado || "Sin estado"}
             </span>

@@ -33,7 +33,14 @@ from .models import (
     Reservas,
     Pagos,
     Notificaciones,
-    Publicaciones
+    Publicaciones,
+    ConfiguracionPlataforma,
+    CommunityMessage,
+    MensajePrivado,
+    ArbitroPartidos,
+    ArbitroPartidoResumen,
+    ArbitroPartidoEventos,
+    PerfilArbitro,
 )
 
 from .serializers import (
@@ -45,6 +52,13 @@ from .serializers import (
     ReservaSerializer,
     PagoSerializer,
     NotificacionSerializer,
+    ConfiguracionSerializer,
+    CommunityMessageSerializer,
+    MensajePrivadoSerializer,
+    ArbitroPartidoSerializer,
+    ArbitroPartidoResumenSerializer,
+    ArbitroPartidoEventoSerializer,
+    PerfilArbitroSerializer,
 )
 
 def crear_notificacion(usuario, titulo, mensaje, tipo="sistema", referencia=None):
@@ -182,6 +196,75 @@ class PagoViewSet(viewsets.ModelViewSet):
             "pago": PagoSerializer(pago).data,
         }, status=status.HTTP_200_OK)
 
+def asignar_arbitro_automatico(reserva, excluir_ids=None, tipo_arbitro="General"):
+    excluir_ids = excluir_ids or []
+    categoria_texto = f"Reserva ({tipo_arbitro})" if tipo_arbitro else "Reserva Jugador"
+
+    # --- INICIO DE LO QUE SE AGREGA ---
+    for u in Usuarios.objects.filter(id_rol=3):
+        PerfilArbitro.objects.get_or_create(
+            id_usuario=u,
+            defaults={
+                "categoria": "Profesional",
+                "calificacion": 5.00,
+                "partidos_dirigidos": 0,
+                "disponible": 1,
+            },
+        )
+    # --- FIN DE LO QUE SE AGREGA ---
+
+    perfiles = (
+        PerfilArbitro.objects.select_related("id_usuario")
+        .filter(disponible=1, id_usuario__id_rol=3)
+        .exclude(id_usuario_id__in=excluir_ids)
+    )
+
+    config = ConfiguracionPlataforma.objects.first()
+    tarifa = getattr(config, "tarifa_arbitro", None) or 50000
+
+    for perfil in perfiles:
+        arbitro_user = perfil.id_usuario
+
+        ocupado = (
+            ArbitroPartidos.objects.filter(
+                id_usuario_arbitro=arbitro_user,
+                fecha_partido=reserva.fecha_reserva,
+                hora_partido__gte=reserva.hora_inicio,
+                hora_partido__lt=reserva.hora_fin,
+            )
+            .exclude(estado__in=["Rechazado", "Cancelado"])
+            .exists()
+        )
+
+        if not ocupado:
+            primer_nombre = (reserva.id_usuario.nombre_completo or "Jugador").split()[0]
+            asignacion = ArbitroPartidos.objects.create(
+                id_usuario_arbitro=arbitro_user,
+                num_partido=reserva.id_reserva,
+                equipo_local=f"Equipo {primer_nombre}",
+                equipo_visitante="Por definir",
+                sede=reserva.id_cancha.nombre,
+                fecha_partido=reserva.fecha_reserva,
+                hora_partido=reserva.hora_inicio,
+                categoria=categoria_texto,
+                estado="Pendiente",
+            )
+
+            crear_notificacion(
+                usuario=arbitro_user,
+                titulo=f"Nueva solicitud de arbitraje ({tipo_arbitro})",
+                mensaje=(
+                    f"Cancha: {reserva.id_cancha.nombre} • Fecha: {reserva.fecha_reserva} "
+                    f"• Hora: {str(reserva.hora_inicio)[:5]} • Modalidad: {tipo_arbitro} "
+                    f"• Pago: ${int(tarifa):,} COP"
+                ),
+                tipo="partido",
+                referencia=asignacion.id_asignacion,
+            )
+            return asignacion
+
+    return None
+
 class ReservaViewSet(viewsets.ModelViewSet):
     serializer_class = ReservaSerializer
 
@@ -216,6 +299,45 @@ class ReservaViewSet(viewsets.ModelViewSet):
             referencia=reserva.id_reserva,
         )
 
+        requiere_arbitro = str(
+            self.request.data.get("requiere_arbitro", "")
+        ).lower() in ("true", "1", "si", "sí")
+        
+        tipo_arbitro = (self.request.data.get("tipo_arbitro") or "General").strip()
+
+        if requiere_arbitro:
+            try:
+                asignacion = asignar_arbitro_automatico(
+                    reserva,
+                    tipo_arbitro=tipo_arbitro,
+                )
+                if asignacion:
+                    crear_notificacion(
+                        usuario=reserva.id_usuario,
+                        titulo="Solicitud de árbitro enviada",
+                        mensaje=(
+                            f"Enviamos tu solicitud al árbitro "
+                            f"{asignacion.id_usuario_arbitro.nombre_completo}. "
+                            "Te avisaremos en cuanto acepte."
+                        ),
+                        tipo="reserva",
+                        referencia=reserva.id_reserva,
+                    )
+                else:
+                    crear_notificacion(
+                        usuario=reserva.id_usuario,
+                        titulo="Árbitro pendiente de asignación",
+                        mensaje=(
+                            "No hay árbitros libres automáticamente en ese horario; "
+                            "el administrador asignará uno pronto."
+                        ),
+                        tipo="reserva",
+                        referencia=reserva.id_reserva,
+                    )
+            except Exception as e:
+                import traceback
+                print("ERROR ASIGNANDO ARBITRO:", str(e))
+                traceback.print_exc()
 
 class CanchaViewSet(viewsets.ModelViewSet):
     queryset = Canchas.objects.all()
@@ -329,6 +451,44 @@ class UsuarioViewSet(viewsets.ModelViewSet):
                 {'message': 'El enlace es inválido o ha expirado.'},
                 status=status.HTTP_400_BAD_REQUEST
             )
+            
+    @action(detail=True, methods=["post"], url_path="cambiar-password")
+    def cambiar_password(self, request, pk=None):
+        from django.contrib.auth.hashers import check_password, make_password
+
+        usuario = self.get_object()
+        actual = request.data.get("password_actual", "")
+        nueva = request.data.get("nueva_password", "")
+
+        if not actual or not nueva:
+            return Response(
+                {"detail": "Debes ingresar la contraseña actual y la nueva."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        if len(nueva) < 6:
+            return Response(
+                {"detail": "La nueva contraseña debe tener mínimo 6 caracteres."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        # Verifica contra password_hash (hasheado o texto plano por compatibilidad)
+        hash_guardado = usuario.password_hash or ""
+        es_valida = check_password(actual, hash_guardado) or hash_guardado == actual
+
+        if not es_valida:
+            return Response(
+                {"detail": "La contraseña actual es incorrecta."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        usuario.password_hash = make_password(nueva)
+        usuario.save(update_fields=["password_hash"])
+
+        return Response(
+            {"detail": "Contraseña actualizada correctamente."},
+            status=status.HTTP_200_OK,
+        )
 
 class LoginViewSet(viewsets.ViewSet):
 
@@ -673,3 +833,237 @@ def chat_privado(request, usuario_id):
         contenido=contenido,
     )
     return Response(MensajePrivadoSerializer(nuevo).data, status=status.HTTP_201_CREATED)
+
+class ConfiguracionViewSet(viewsets.ModelViewSet):
+    queryset = ConfiguracionPlataforma.objects.all()
+    serializer_class = ConfiguracionSerializer
+    
+from .models import (
+    ArbitroPartidos,
+    ArbitroPartidoResumen,
+    ArbitroPartidoEventos,
+    PerfilArbitro,
+)
+from .serializers import (
+    ArbitroPartidoSerializer,
+    ArbitroPartidoResumenSerializer,
+    ArbitroPartidoEventoSerializer,
+    PerfilArbitroSerializer,
+)
+
+
+class PerfilArbitroViewSet(viewsets.ModelViewSet):
+    queryset = PerfilArbitro.objects.select_related("id_usuario").all()
+    serializer_class = PerfilArbitroSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        id_usuario = self.request.query_params.get("id_usuario")
+        if id_usuario and str(id_usuario).isdigit():
+            qs = qs.filter(id_usuario_id=int(id_usuario))
+        return qs
+
+
+class ArbitroPartidosViewSet(viewsets.ModelViewSet):
+    queryset = ArbitroPartidos.objects.all().order_by("-fecha_partido", "-hora_partido")
+    serializer_class = ArbitroPartidoSerializer
+    permission_classes = [AllowAny]
+
+    def get_queryset(self):
+        qs = super().get_queryset()
+        id_arbitro = (
+            self.request.query_params.get("id_usuario_arbitro")
+            or self.request.query_params.get("id_arbitro")
+        )
+        estado = self.request.query_params.get("estado")
+
+        if id_arbitro and str(id_arbitro).isdigit():
+            qs = qs.filter(id_usuario_arbitro_id=int(id_arbitro))
+        if estado:
+            qs = qs.filter(estado__iexact=estado)
+        return qs
+
+    def perform_create(self, serializer):
+        asignacion = serializer.save()
+        # Usa tu helper crear_notificacion que ya existe en views.py
+        crear_notificacion(
+            usuario=asignacion.id_usuario_arbitro,
+            titulo=f"Nuevo partido asignado: {asignacion.equipo_local} vs {asignacion.equipo_visitante}",
+            mensaje=(
+                f"Cancha/Sede: {asignacion.sede} • Fecha: {asignacion.fecha_partido} "
+                f"• Hora: {str(asignacion.hora_partido)[:5]} • Categoría: {asignacion.categoria or 'General'} "
+                f"• Pago arbitraje: $50.000 COP"
+            ),
+            tipo="partido",
+            referencia=asignacion.id_asignacion,
+        )
+
+    @action(detail=True, methods=["post"], url_path="responder")
+    def responder(self, request, pk=None):
+        """Aceptar ('Confirmado') o Rechazar ('Rechazado') un partido asignado"""
+        asignacion = self.get_object()
+        decision = str(request.data.get("decision", "")).strip().lower()
+
+        if decision == "aceptar":
+            asignacion.estado = "Confirmado"
+            titulo = "Partido aceptado"
+            msg = (
+                f"Has aceptado dirigir {asignacion.equipo_local} vs "
+                f"{asignacion.equipo_visitante} en {asignacion.sede}."
+            )
+        elif decision == "rechazar":
+            asignacion.estado = "Rechazado"
+            titulo = "Partido rechazado"
+            msg = (
+                f"Rechazaste la asignación para {asignacion.equipo_local} vs "
+                f"{asignacion.equipo_visitante}."
+            )
+        else:
+            return Response(
+                {"detail": "Decisión inválida. Usa 'aceptar' o 'rechazar'."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        asignacion.save(update_fields=["estado"])
+
+        Notificaciones.objects.filter(
+            id_usuario=asignacion.id_usuario_arbitro,
+            id_referencia=asignacion.id_asignacion,
+        ).update(leido=1)
+
+        crear_notificacion(
+            usuario=asignacion.id_usuario_arbitro,
+            titulo=titulo,
+            mensaje=msg,
+            tipo="sistema",
+            referencia=asignacion.id_asignacion,
+        )
+
+        # Si el partido proviene de una reserva de jugador (num_partido = id_reserva)
+        reserva = None
+        if asignacion.num_partido:
+            reserva = Reservas.objects.select_related("id_usuario", "id_cancha").filter(
+                id_reserva=asignacion.num_partido
+            ).first()
+
+        if reserva:
+            if decision == "aceptar":
+                crear_notificacion(
+                    usuario=reserva.id_usuario,
+                    titulo="¡Árbitro confirmado para tu reserva!",
+                    mensaje=(
+                        f"El árbitro {asignacion.id_usuario_arbitro.nombre_completo} "
+                        f"confirmó tu partido en {reserva.id_cancha.nombre} "
+                        f"para el {reserva.fecha_reserva} a las {str(reserva.hora_inicio)[:5]}."
+                    ),
+                    tipo="reserva",
+                    referencia=reserva.id_reserva,
+                )
+            elif decision == "rechazar":
+                # Excluir a todos los árbitros que ya rechazaron esta misma reserva
+                ids_rechazados = list(
+                    ArbitroPartidos.objects.filter(
+                        num_partido=reserva.id_reserva,
+                        estado="Rechazado",
+                    ).values_list("id_usuario_arbitro_id", flat=True)
+                )
+
+                tipo_previo = (
+                    asignacion.categoria.replace("Reserva (", "").replace(")", "")
+                    if "Reserva (" in (asignacion.categoria or "")
+                    else "General"
+                )
+
+                nuevo = asignar_arbitro_automatico(
+                    reserva,
+                    excluir_ids=ids_rechazados,
+                    tipo_arbitro=tipo_previo,
+                )
+
+                if nuevo:
+                    crear_notificacion(
+                        usuario=reserva.id_usuario,
+                        titulo="Reasignando árbitro",
+                        mensaje=(
+                            f"El árbitro anterior no pudo asistir. Hemos enviado tu solicitud "
+                            f"({tipo_previo}) a {nuevo.id_usuario_arbitro.nombre_completo}."
+                        ),
+                        tipo="reserva",
+                        referencia=reserva.id_reserva,
+                    )
+                else:
+                    crear_notificacion(
+                        usuario=reserva.id_usuario,
+                        titulo="Sin otros árbitros disponibles",
+                        mensaje=(
+                            "El árbitro asignado rechazó la solicitud y no hay más árbitros "
+                            "libres en ese horario. Un administrador revisará tu reserva."
+                        ),
+                        tipo="reserva",
+                        referencia=reserva.id_reserva,
+                    )
+
+        return Response(
+            ArbitroPartidoSerializer(asignacion).data,
+            status=status.HTTP_200_OK,
+        )
+
+    @action(detail=True, methods=["post"], url_path="finalizar")
+    def finalizar(self, request, pk=None):
+        """Guarda marcador final, observaciones, eventos e incrementa partidos dirigidos"""
+        asignacion = self.get_object()
+        goles_local = int(request.data.get("goles_local", 0))
+        goles_visitante = int(request.data.get("goles_visitante", 0))
+        observaciones = request.data.get("observaciones", "")
+        calificacion = request.data.get("calificacion_partido", 5)
+        eventos = request.data.get("eventos", [])
+
+        resumen, _ = ArbitroPartidoResumen.objects.update_or_create(
+            id_asignacion=asignacion,
+            defaults={
+                "goles_local": goles_local,
+                "goles_visitante": goles_visitante,
+                "observaciones": observaciones,
+                "calificacion_partido": calificacion,
+                "fecha_registro": timezone.now(),
+            },
+        )
+
+        ArbitroPartidoEventos.objects.filter(id_resumen=resumen).delete()
+        for ev in eventos:
+            ArbitroPartidoEventos.objects.create(
+                id_resumen=resumen,
+                minuto=int(ev.get("minuto", 0)),
+                tipo_evento=str(ev.get("tipo_evento") or ev.get("tipo") or "gol")[:16],
+                equipo=str(ev.get("equipo") or "Local")[:9],
+                jugador_nombre=ev.get("jugador_nombre") or ev.get("jugador") or "",
+                descripcion=ev.get("descripcion") or "",
+            )
+
+        asignacion.estado = "Finalizado"
+        asignacion.save(update_fields=["estado"])
+
+        perfil = PerfilArbitro.objects.filter(
+            id_usuario=asignacion.id_usuario_arbitro
+        ).first()
+        if perfil:
+            perfil.partidos_dirigidos = (perfil.partidos_dirigidos or 0) + 1
+            perfil.save(update_fields=["partidos_dirigidos"])
+
+        crear_notificacion(
+            usuario=asignacion.id_usuario_arbitro,
+            titulo="Acta registrada",
+            mensaje=(
+                f"El partido {asignacion.equipo_local} vs {asignacion.equipo_visitante} "
+                f"({goles_local}-{goles_visitante}) fue finalizado correctamente."
+            ),
+            tipo="sistema",
+            referencia=asignacion.id_asignacion,
+        )
+
+        return Response(
+            ArbitroPartidoSerializer(asignacion).data,
+            status=status.HTTP_200_OK,
+        )
+

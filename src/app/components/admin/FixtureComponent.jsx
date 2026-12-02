@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { FaTimes, FaTrophy } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function FixtureComponent({
     mostrarFixture,
@@ -11,6 +12,7 @@ export default function FixtureComponent({
     setTorneos,
 }) {
     const [resultados, setResultados] = useState({});
+    const { mostrarAlerta } = useAlert();
 
     // 1. Los Hooks DEBEN ejecutarse antes de cualquier return condicional
     useEffect(() => {
@@ -73,7 +75,7 @@ export default function FixtureComponent({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert("Fixture guardado correctamente.");
+        mostrarAlerta("Fixture guardado correctamente.");
     };
 
     return (

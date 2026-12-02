@@ -11,47 +11,82 @@ import {
     CartesianGrid,
 } from "recharts";
 
+const API_URL = (
+    process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000"
+)
+    .replace(/\/$/, "")
+    .replace(/\/api$/, "");
+
+const MESES_NOMBRES = [
+    "Ene", "Feb", "Mar", "Abr", "May", "Jun",
+    "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"
+];
+
+function extraerLista(data) {
+    if (Array.isArray(data)) return data;
+    if (Array.isArray(data?.results)) return data.results;
+    if (Array.isArray(data?.data)) return data.data;
+    return [];
+}
+
 export default function DashboardCharts() {
-    const [chartData, setChartData] = useState([]);
+    const [chartData, setChartData] = useState(
+        MESES_NOMBRES.map((mes) => ({ mes, reservas: 0 }))
+    );
+    const [cargando, setCargando] = useState(true);
 
     useEffect(() => {
-        // 1. Obtener las reservas guardadas por los usuarios
-        const reservas = JSON.parse(localStorage.getItem("reservas") || "[]");
+        const cargarReservasPorMes = async () => {
+            try {
+                const res = await fetch(`${API_URL}/api/reservas/`, {
+                    headers: { Accept: "application/json" },
+                    cache: "no-store",
+                });
 
-        // 2. Definir los meses del año
-        const mesesNombres = [
-            "Ene", "Feb", "Mar", "Abr", "May", "Jun",
-            "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"
-        ];
+                let reservas = [];
+                if (res.ok) {
+                    const data = await res.json();
+                    reservas = extraerLista(data);
+                } else {
+                    reservas = JSON.parse(localStorage.getItem("reservas") || "[]");
+                }
 
-        // Inicializar el contador para cada mes en 0
-        const conteoMeses = {
-            Ene: 0, Feb: 0, Mar: 0, Abr: 0, May: 0, Jun: 0,
-            Jul: 0, Ago: 0, Sep: 0, Oct: 0, Nov: 0, Dic: 0
+                // Inicializar el contador para cada mes en 0
+                const conteoMeses = {
+                    Ene: 0, Feb: 0, Mar: 0, Abr: 0, May: 0, Jun: 0,
+                    Jul: 0, Ago: 0, Sep: 0, Oct: 0, Nov: 0, Dic: 0
+                };
+
+                // Agrupar las reservas reales según el mes de su fecha
+                reservas.forEach((reserva) => {
+                    const fechaRaw = reserva.fecha_reserva || reserva.fecha || reserva.created_at;
+                    if (fechaRaw) {
+                        const soloFecha = String(fechaRaw).split("T")[0];
+                        const partes = soloFecha.split("-");
+                        if (partes.length === 3) {
+                            const mesIndex = parseInt(partes[1], 10) - 1;
+                            if (mesIndex >= 0 && mesIndex < 12) {
+                                const nombreMes = MESES_NOMBRES[mesIndex];
+                                conteoMeses[nombreMes] += 1;
+                            }
+                        }
+                    }
+                });
+
+                const datosReales = MESES_NOMBRES.map((mes) => ({
+                    mes,
+                    reservas: conteoMeses[mes],
+                }));
+
+                setChartData(datosReales);
+            } catch (error) {
+                console.error("Error cargando reservas por mes:", error);
+            } finally {
+                setCargando(false);
+            }
         };
 
-        // 3. Agrupar las reservas reales según el mes de su fecha
-        reservas.forEach((reserva) => {
-            if (reserva.fecha) {
-                // Parsear fecha YYYY-MM-DD
-                const partes = reserva.fecha.split("-");
-                if (partes.length === 3) {
-                    const mesIndex = parseInt(partes[1], 10) - 1; // 0 para Enero, 1 para Febrero...
-                    if (mesIndex >= 0 && mesIndex < 12) {
-                        const nombreMes = mesesNombres[mesIndex];
-                        conteoMeses[nombreMes] += 1;
-                    }
-                }
-            }
-        });
-
-        // 4. Formatear la estructura requerida por Recharts
-        const datosReales = mesesNombres.map((mes) => ({
-            mes,
-            reservas: conteoMeses[mes],
-        }));
-
-        setChartData(datosReales);
+        cargarReservasPorMes();
     }, []);
 
     return (
@@ -61,7 +96,7 @@ export default function DashboardCharts() {
                     Reservas por Mes
                 </h2>
                 <span className="text-xs font-semibold bg-green-100 text-green-700 px-3 py-1 rounded-full">
-                    Datos reales
+                    {cargando ? "Cargando..." : "Datos reales"}
                 </span>
             </div>
 

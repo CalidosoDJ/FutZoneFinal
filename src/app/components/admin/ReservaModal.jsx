@@ -3,6 +3,7 @@
 
 import { useEffect } from "react";
 import { FaTimes } from "react-icons/fa";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function ReservaModal({
   mostrarModal,
@@ -17,6 +18,7 @@ export default function ReservaModal({
   guardando = false,
 }) {
   const formularioSeguro = formulario || {};
+  const { mostrarAlerta } = useAlert();
 
   const idCanchaSeleccionada = String(
     formularioSeguro.id_cancha ?? ""
@@ -78,27 +80,27 @@ export default function ReservaModal({
     e.preventDefault();
 
     if (!formularioSeguro.id_usuario) {
-      alert("Selecciona un cliente.");
+      mostrarAlerta("Selecciona un cliente.");
       return;
     }
 
     if (!formularioSeguro.id_cancha) {
-      alert("Selecciona una cancha.");
+      mostrarAlerta("Selecciona una cancha.");
       return;
     }
 
     if (!formularioSeguro.fecha_reserva) {
-      alert("Selecciona la fecha de la reserva.");
+      mostrarAlerta("Selecciona la fecha de la reserva.");
       return;
     }
 
     if (!horaInicio || !horaFin) {
-      alert("Selecciona la hora de inicio y finalización.");
+      mostrarAlerta("Selecciona la hora de inicio y finalización.");
       return;
     }
 
     if (horaFin <= horaInicio) {
-      alert("La hora final debe ser posterior a la inicial.");
+      mostrarAlerta("La hora final debe ser posterior a la inicial.");
       return;
     }
 

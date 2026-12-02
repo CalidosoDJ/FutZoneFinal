@@ -2,6 +2,7 @@
 
 import { FaTimes, FaFutbol, FaTrophy } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import { usemostrarAlerta } from "@/app/context/AlertContext";
 
 export default function FinalComponent({
     mostrarFinal,
@@ -11,6 +12,7 @@ export default function FinalComponent({
     setTorneos,
 }) {
     const [resultado, setResultado] = useState({});
+    const { mostrarAlerta } = useAlert();
 
     // Sincronizar el estado con el torneo seleccionado
     useEffect(() => {
@@ -54,7 +56,7 @@ export default function FinalComponent({
         } else if (golesVisitante > golesLocal) {
             ganador = final.visitante;
         } else {
-            alert("La final terminó empatada. Debes definir un ganador.");
+            mostrarAlerta("La final terminó empatada. Debes definir un ganador.");
             return;
         }
 
@@ -82,7 +84,7 @@ export default function FinalComponent({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert(`🏆 Campeón: ${ganador}`);
+        mostrarAlerta(`🏆 Campeón: ${ganador}`);
     };
 
     return (

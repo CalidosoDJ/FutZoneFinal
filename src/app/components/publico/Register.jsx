@@ -3,9 +3,11 @@
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, CheckCircle2, Sparkles } from "lucide-react";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function RegisterForm() {
     const router = useRouter();
+    const { mostrarAlerta } = useAlert();
 
     const [nombre, setNombre] = useState("");
     const [usuario, setUsuario] = useState("");
@@ -41,11 +43,11 @@ export default function RegisterForm() {
                         router.push("/");
                     }, 1800);
                 } else {
-                    alert(data.message || "No se pudo registrar con Google");
+                    mostrarAlerta(data.message || "No se pudo registrar con Google");
                 }
             } catch (err) {
                 console.error("Error al autenticar con Google:", err);
-                alert("Ocurrió un error al conectar con Google.");
+                mostrarAlerta("Ocurrió un error al conectar con Google.");
             }
         };
 
@@ -85,7 +87,7 @@ export default function RegisterForm() {
         e.preventDefault();
 
         if (password !== confirmPassword) {
-            alert("Las contraseñas no coinciden");
+            mostrarAlerta("Las contraseñas no coinciden");
             return;
         }
 
@@ -116,7 +118,7 @@ export default function RegisterForm() {
                     datos.non_field_errors?.[0] ||
                     datos.message ||
                     "No se pudo registrar el usuario.";
-                alert(primerError);
+                mostrarAlerta(primerError);
                 return;
             }
 
@@ -128,7 +130,7 @@ export default function RegisterForm() {
 
         } catch (error) {
             console.error("Error al registrar usuario:", error);
-            alert("No se pudo conectar con el servidor de Next.js.");
+            mostrarAlerta("No se pudo conectar con el servidor de Next.js.");
         } finally {
             setCargando(false);
         }

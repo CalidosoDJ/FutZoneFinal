@@ -2,6 +2,7 @@
 
 import { FaTimes, FaFutbol } from "react-icons/fa";
 import { useState, useEffect } from "react";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function SemifinalComponent({
     mostrarSemifinal,
@@ -12,6 +13,7 @@ export default function SemifinalComponent({
 }) {
     // 1. Declarar los Hooks SIEMPRE al inicio
     const [resultados, setResultados] = useState({});
+    const { mostrarAlerta } = useAlert();
 
     useEffect(() => {
         if (torneo) {
@@ -65,7 +67,7 @@ export default function SemifinalComponent({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert(`Ganador guardado: ${ganador}`);
+        mostrarAlerta(`Ganador guardado: ${ganador}`);
     };
 
     const generarFinal = () => {
@@ -73,7 +75,7 @@ export default function SemifinalComponent({
         const semifinal2 = resultados[1];
 
         if (!semifinal1?.ganador || !semifinal2?.ganador) {
-            alert("Primero debes guardar los dos resultados de las semifinales.");
+            mostrarAlerta("Primero debes guardar los dos resultados de las semifinales.");
             return;
         }
 
@@ -100,7 +102,7 @@ export default function SemifinalComponent({
         setTorneos(nuevosTorneos);
         localStorage.setItem("torneos", JSON.stringify(nuevosTorneos));
 
-        alert(`🏆 Final generada: ${ganador1} vs ${ganador2}`);
+        mostrarAlerta(`🏆 Final generada: ${ganador1} vs ${ganador2}`);
         setMostrarSemifinal(false);
     };
 

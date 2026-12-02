@@ -335,3 +335,19 @@ class MensajePrivado(models.Model):
         managed = True
         db_table = "mensaje_privado"
         ordering = ["fecha_envio"]
+        
+class ConfiguracionPlataforma(models.Model):
+    id_configuracion = models.AutoField(primary_key=True)
+    nombre = models.CharField(max_length=100, default="FutZone")
+    correo = models.EmailField(blank=True, default="")
+    telefono = models.CharField(max_length=30, blank=True, default="")
+    ciudad = models.CharField(max_length=100, default="Popayán")
+    permitir_cancelaciones = models.BooleanField(default=True)
+    tiempo_cancelacion = models.PositiveIntegerField(default=2)
+    nuevas_reservas = models.BooleanField(default=True)
+    cancelaciones = models.BooleanField(default=True)
+    pagos = models.BooleanField(default=True)
+    torneos = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = "configuracion_plataforma"
