@@ -5,10 +5,10 @@ import Image from "next/image";
 import { FaTimes } from "react-icons/fa";
 import { useAlert } from "@/app/context/AlertContext";
 
-const API_RESERVAS = "http://127.0.0.1:8000/api/reservas/";
-const API_USUARIOS = "http://127.0.0.1:8000/api/usuarios/";
-const API_CANCHAS = "http://127.0.0.1:8000/api/canchas/";
-const API_PAGOS = "http://127.0.0.1:8000/api/pagos/";
+const API_RESERVAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/";
+const API_USUARIOS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/usuarios/";
+const API_CANCHAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/canchas/";
+const API_PAGOS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/pagos/";
 
 export default function PagoModal({
     mostrarModal,

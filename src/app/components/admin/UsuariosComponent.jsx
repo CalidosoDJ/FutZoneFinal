@@ -17,8 +17,8 @@ import {
 } from "react-icons/fa";
 import { UserPlus, User, ShieldCheck, Award, Lock, Mail, Phone, X } from "lucide-react";
 
-const API_USUARIOS = "http://127.0.0.1:8000/api/usuarios/";
-const API_RESERVAS = "http://127.0.0.1:8000/api/reservas/";
+const API_USUARIOS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/usuarios/";
+const API_RESERVAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/";
 
 const formularioInicial = {
   nombre_completo: "",

@@ -5,8 +5,8 @@ import { useEffect, useState } from "react";
 import { FaPlus, FaSearch, FaEdit, FaTrash } from "react-icons/fa";
 import CanchaModal from "./CanchaModal";
 
-const API = "http://127.0.0.1:8000/api/canchas/";
-const MEDIA_BASE = "http://127.0.0.1:8000";
+const API = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/canchas/";
+const MEDIA_BASE = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "";
 
 export default function CanchasComponent() {
     const [canchas, setCanchas] = useState([]);

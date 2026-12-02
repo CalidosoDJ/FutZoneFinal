@@ -14,7 +14,7 @@ import PromocionModal from "./PromocionModal";
 import VerPromocionModal from "./VerPromocionModal";
 import { useAlert } from "@/app/context/AlertContext";
 
-const API_URL = "http://127.0.0.1:8000/api/publicaciones/";
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/publicaciones/";
 
 const obtenerImagen = (ruta) => {
   if (!ruta) return "";

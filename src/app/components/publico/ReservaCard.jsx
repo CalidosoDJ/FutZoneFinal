@@ -16,10 +16,10 @@ import {
 } from "lucide-react";
 import PagarReservaModal from "./PagarReservaModal";
 
-const API_RESERVAS = "http://127.0.0.1:8000/api/reservas/";
-const API_CANCHAS = "http://127.0.0.1:8000/api/canchas/";
-const API_SEDES = "http://127.0.0.1:8000/api/sedes/";
-const API = "http://127.0.0.1:8000";
+const API_RESERVAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/";
+const API_CANCHAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/canchas/";
+const API_SEDES = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/sedes/";
+const API = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "";
 
 const obtenerImagenCancha = (cancha) => {
     const ruta = cancha?.imagen_url || cancha?.imagen || "";

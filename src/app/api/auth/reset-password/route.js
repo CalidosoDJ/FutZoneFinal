@@ -13,7 +13,7 @@ export async function POST(request) {
 
         const djangoUrl = process.env.NEXT_PUBLIC_API_URL
             ? `${process.env.NEXT_PUBLIC_API_URL}/usuarios/reset-password/`
-            : "http://127.0.0.1:8000/api/usuarios/reset-password/";
+            : (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/usuarios/reset-password/";
 
         // Reenvío seguro del token y contraseña hacia Django
         const respuestaDjango = await fetch(djangoUrl, {

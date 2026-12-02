@@ -58,7 +58,7 @@ export default function ReservaCancha({ cancha }) {
     useEffect(() => {
         const cargarReservas = async () => {
             try {
-                const respuesta = await fetch("http://127.0.0.1:8000/api/reservas/");
+                const respuesta = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/");
 
                 if (!respuesta.ok) {
                     throw new Error("No se pudieron consultar las reservas.");
@@ -179,7 +179,7 @@ export default function ReservaCancha({ cancha }) {
         setCargandoReserva(true);
 
         try {
-            const respuesta = await fetch("http://127.0.0.1:8000/api/reservas/", {
+            const respuesta = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
                 body: JSON.stringify({

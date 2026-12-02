@@ -4,7 +4,7 @@
 import { useState, useEffect } from "react";
 import { FaTimes, FaImage } from "react-icons/fa";
 
-const API_URL = "http://127.0.0.1:8000/api/publicaciones/";
+const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/publicaciones/";
 
 const FORMULARIO_INICIAL = {
   titulo: "",
@@ -46,11 +46,11 @@ export default function PromocionModal({
 
       setPreview(
         promocionSeleccionada.imagen ||
-          (promocionSeleccionada.imagen_url
-            ? promocionSeleccionada.imagen_url.startsWith("http")
-              ? promocionSeleccionada.imagen_url
-              : `http://127.0.0.1:8000/media/${promocionSeleccionada.imagen_url.replace(/^\/?media\//, "")}`
-            : "")
+        (promocionSeleccionada.imagen_url
+          ? promocionSeleccionada.imagen_url.startsWith("http")
+            ? promocionSeleccionada.imagen_url
+            : `http://127.0.0.1:8000/media/${promocionSeleccionada.imagen_url.replace(/^\/?media\//, "")}`
+          : "")
       );
     } else {
       setFormulario(FORMULARIO_INICIAL);

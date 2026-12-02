@@ -11,8 +11,8 @@ import {
     FaSyncAlt,
 } from "react-icons/fa";
 
-const API_RESERVAS = "http://127.0.0.1:8000/api/reservas/";
-const API_CANCHAS = "http://127.0.0.1:8000/api/canchas/";
+const API_RESERVAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/reservas/";
+const API_CANCHAS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/canchas/";
 
 // Franjas horarias de 07:00 a 22:00 (cubre hasta las 23:00)
 const HORAS_DIA = Array.from({ length: 16 }, (_, i) => i + 7);
@@ -185,8 +185,8 @@ export default function CalendarioReservasComponent() {
                     <button
                         onClick={() => setVista("dia")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition cursor-pointer ${vista === "dia"
-                                ? "bg-green-600 text-white shadow-xs"
-                                : "text-gray-600 hover:bg-gray-100"
+                            ? "bg-green-600 text-white shadow-xs"
+                            : "text-gray-600 hover:bg-gray-100"
                             }`}
                     >
                         <FaCalendarDay /> Por Día
@@ -195,8 +195,8 @@ export default function CalendarioReservasComponent() {
                     <button
                         onClick={() => setVista("semana")}
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl font-semibold text-sm transition cursor-pointer ${vista === "semana"
-                                ? "bg-green-600 text-white shadow-xs"
-                                : "text-gray-600 hover:bg-gray-100"
+                            ? "bg-green-600 text-white shadow-xs"
+                            : "text-gray-600 hover:bg-gray-100"
                             }`}
                     >
                         <FaCalendarWeek /> Por Semana
@@ -496,9 +496,9 @@ export default function CalendarioReservasComponent() {
                                 <strong>Estado:</strong>
                                 <span
                                     className={`px-3 py-1 rounded-full text-xs font-bold ${String(reservaDetalle.estado || "").toLowerCase() ===
-                                            "confirmada"
-                                            ? "bg-green-100 text-green-700"
-                                            : "bg-yellow-100 text-yellow-700"
+                                        "confirmada"
+                                        ? "bg-green-100 text-green-700"
+                                        : "bg-yellow-100 text-yellow-700"
                                         }`}
                                 >
                                     {reservaDetalle.estado}

@@ -1,4 +1,4 @@
-import AdminNotificaciones from "@/components/admin/AdminNotificaciones";
+import AdminNotificaciones from "@/app/components/admin/AdminNotificaciones";
 
 export default function NotificacionesPage() {
     return <AdminNotificaciones />;

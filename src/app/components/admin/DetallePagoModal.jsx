@@ -2,7 +2,7 @@
 
 import { FaTimes, FaExternalLinkAlt } from "react-icons/fa";
 
-const BACKEND_URL = "http://127.0.0.1:8000";
+const BACKEND_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "";
 
 export default function DetallePagoModal({
     mostrarDetalle,
@@ -101,10 +101,10 @@ export default function DetallePagoModal({
                         <div className="mt-3">
                             <span
                                 className={`px-4 py-2 rounded-full font-semibold ${pagoSeleccionado.estado === "Pagado"
-                                        ? "bg-green-100 text-green-700"
-                                        : pagoSeleccionado.estado === "Pendiente"
-                                            ? "bg-yellow-100 text-yellow-700"
-                                            : "bg-red-100 text-red-700"
+                                    ? "bg-green-100 text-green-700"
+                                    : pagoSeleccionado.estado === "Pendiente"
+                                        ? "bg-yellow-100 text-yellow-700"
+                                        : "bg-red-100 text-red-700"
                                     }`}
                             >
                                 {pagoSeleccionado.estado}

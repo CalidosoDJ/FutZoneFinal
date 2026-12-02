@@ -16,7 +16,7 @@ import {
     FaPlus,
 } from "react-icons/fa";
 
-const API_PAGOS = "http://127.0.0.1:8000/api/pagos/";
+const API_PAGOS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/pagos/";
 
 export default function PagosComponent() {
     const [pagos, setPagos] = useState([]);

@@ -63,7 +63,7 @@ export default function DashboardComponent() {
     useEffect(() => {
         const cargarPublicaciones = async () => {
             try {
-                const res = await fetch("http://127.0.0.1:8000/api/publicaciones/");
+                const res = await fetch((process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/publicaciones/");
                 if (!res.ok) throw new Error("Error cargando publicaciones");
                 const data = await res.json();
                 const lista = Array.isArray(data) ? data : data.results || [];

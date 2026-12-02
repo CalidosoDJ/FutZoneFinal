@@ -1,12 +1,18 @@
 "use client";
 
-import MapaComponent from "@/app/components/publico/MapaComponent";
+import dynamic from "next/dynamic";
+
+const MapaComponent = dynamic(
+    () => import("@/app/components/publico/MapaComponent"),
+    {
+        ssr: false,
+        loading: () => <p className="text-center p-8">Cargando mapa...</p>,
+    }
+);
 
 export default function UbicacionPage() {
-
     return (
         <div className="relative">
-
             {/* Logo flotante */}
             <div className="absolute top-3 left-13 z-[1000] bg-white p-3 rounded-xl shadow-lg flex items-center gap-3">
                 <img
@@ -27,7 +33,6 @@ export default function UbicacionPage() {
             </div>
 
             <MapaComponent />
-
         </div>
     );
 }

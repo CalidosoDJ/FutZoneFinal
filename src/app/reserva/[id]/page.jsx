@@ -14,10 +14,10 @@ export default async function Page({ params }) {
 
     try {
         const [respuestaCanchas, respuestaSedes] = await Promise.all([
-            fetch("http://127.0.0.1:8000/api/canchas/", {
+            fetch((process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/canchas/", {
                 cache: "no-store",
             }),
-            fetch("http://127.0.0.1:8000/api/sedes/", {
+            fetch((process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/sedes/", {
                 cache: "no-store",
             }),
         ]);
