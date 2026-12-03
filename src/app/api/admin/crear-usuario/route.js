@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import mysql from 'mysql2/promise';
 import crypto from 'crypto';
 
-const pool = mysql.createPool(process.env.DATABASE_URL);
+export const dynamic = 'force-dynamic';
 
 // Función para cifrar contraseña en formato compatible con Django (pbkdf2_sha256)
 function hashPasswordDjango(password) {
@@ -13,7 +13,21 @@ function hashPasswordDjango(password) {
 }
 
 export async function POST(request) {
+    let connection;
     try {
+        if (!process.env.DATABASE_URL) {
+            return NextResponse.json(
+                { message: 'DATABASE_URL no está configurada en el servidor.' },
+                { status: 500 }
+            );
+        }
+
+        const isAiven = process.env.DATABASE_URL.includes('aivencloud.com');
+        connection = await mysql.createConnection({
+            uri: process.env.DATABASE_URL,
+            ...(isAiven ? { ssl: { rejectUnauthorized: false } } : {}),
+        });
+
         const body = await request.json();
         const { id_rol, nombre_completo, username, email, password, telefono } = body;
 
@@ -24,12 +38,10 @@ export async function POST(request) {
             );
         }
 
-        // Cifrado de contraseña
         const passwordHash = hashPasswordDjango(password);
         const usernameFinal = username ? username.trim() : email.split('@')[0];
 
-        // 🟢 Inserción ajustada con estado 'activo' compatible con ENUM
-        const [result] = await pool.execute(
+        const [result] = await connection.execute(
             `INSERT INTO usuarios (id_rol, nombre_completo, username, email, password_hash, telefono, estado) 
              VALUES (?, ?, ?, ?, ?, ?, ?)`,
             [
@@ -39,7 +51,7 @@ export async function POST(request) {
                 email.trim(),
                 passwordHash,
                 telefono ? telefono.trim() : null,
-                'activo' // 👈 ENUM exacto de MySQL
+                'activo'
             ]
         );
 
@@ -62,5 +74,9 @@ export async function POST(request) {
             { message: `Error en la base de datos: ${error.message || 'Error interno'}` },
             { status: 500 }
         );
+    } finally {
+        if (connection) {
+            await connection.end();
+        }
     }
 }
