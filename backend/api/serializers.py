@@ -52,12 +52,9 @@ class UsuarioSerializer(serializers.ModelSerializer):
 
         read_only_fields = [
             "id_usuario",
-            "username",
-            "estado",
             "fecha_registro",
-            "id_rol",
         ]
-
+        
 class RegistroUsuarioSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True)
 
