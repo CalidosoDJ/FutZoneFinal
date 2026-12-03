@@ -40,6 +40,7 @@ export default function ReservaCard() {
 
     const [reservaSeleccionada, setReservaSeleccionada] = useState(null);
     const [reservaEditando, setReservaEditando] = useState(null);
+    const [reservaEliminando, setReservaEliminando] = useState(null);
     const [nuevaFecha, setNuevaFecha] = useState("");
     const [nuevaHoraInicio, setNuevaHoraInicio] = useState("");
     const [nuevaHoraFin, setNuevaHoraFin] = useState("");
@@ -163,15 +164,14 @@ export default function ReservaCard() {
         }
     };
 
-    const eliminarReserva = async (r) => {
-        const confirmar = window.confirm(`¿Deseas eliminar la reserva #${r.id_reserva} de ${r.nombre_cancha}?`);
-        if (!confirmar) return;
+    const eliminarReserva = async () => {
+        if (!reservaEliminando) return;
 
         setProcesando(true);
         setMensaje("");
 
         try {
-            const respuesta = await fetch(`${API_RESERVAS}${r.id_reserva}/`, {
+            const respuesta = await fetch(`${API_RESERVAS}${reservaEliminando.id_reserva}/`, {
                 method: "DELETE",
             });
 
@@ -179,6 +179,7 @@ export default function ReservaCard() {
                 throw new Error("Error al eliminar la reserva.");
             }
 
+            setReservaEliminando(null);
             setReservaSeleccionada(null);
             setMensaje("Reserva eliminada correctamente.");
             await cargarReservas();
@@ -324,7 +325,10 @@ export default function ReservaCard() {
                                     </button>
 
                                     <button
-                                        onClick={() => eliminarReserva(r)}
+                                        onClick={() => {
+                                            setMensaje("");
+                                            setReservaEliminando(r);
+                                        }}
                                         disabled={procesando}
                                         className="flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 py-2.5 font-bold text-xs transition cursor-pointer disabled:opacity-50"
                                     >
@@ -457,6 +461,56 @@ export default function ReservaCard() {
                                 className="flex-1 rounded-2xl bg-slate-100 py-3 font-bold text-slate-600 text-xs hover:bg-slate-200 transition cursor-pointer"
                             >
                                 Cancelar
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* MODAL CONFIRMAR ELIMINACIÓN */}
+            {reservaEliminando && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 animate-in fade-in">
+                    <div className="w-full max-w-md rounded-3xl bg-white p-7 shadow-2xl text-slate-700 border border-slate-200">
+                        <div className="flex items-center justify-between pb-4 border-b border-slate-100">
+                            <div className="flex items-center gap-3">
+                                <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                                    <AlertCircle size={20} />
+                                </div>
+                                <div>
+                                    <h3 className="text-lg font-black text-slate-900">Cancelar Reserva</h3>
+                                    <p className="text-[11px] text-slate-400">Esta acción no se puede deshacer</p>
+                                </div>
+                            </div>
+                            <button
+                                onClick={() => setReservaEliminando(null)}
+                                disabled={procesando}
+                                className="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition cursor-pointer"
+                            >
+                                <X size={18} />
+                            </button>
+                        </div>
+
+                        <div className="my-5 p-4 bg-slate-50 rounded-2xl border border-slate-100 text-xs text-slate-600 leading-relaxed">
+                            ¿Deseas eliminar la reserva{" "}
+                            <span className="font-bold text-slate-900">#{reservaEliminando.id_reserva}</span> de{" "}
+                            <span className="font-bold text-slate-900">{reservaEliminando.nombre_cancha}</span>?
+                        </div>
+
+                        <div className="flex gap-3 pt-2">
+                            <button
+                                onClick={eliminarReserva}
+                                disabled={procesando}
+                                className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl bg-rose-600 py-3 font-bold text-white text-xs hover:bg-rose-700 transition cursor-pointer shadow-sm disabled:opacity-50"
+                            >
+                                <Trash2 size={14} />
+                                {procesando ? "Eliminando..." : "Sí, eliminar"}
+                            </button>
+                            <button
+                                onClick={() => setReservaEliminando(null)}
+                                disabled={procesando}
+                                className="flex-1 rounded-2xl bg-slate-100 py-3 font-bold text-slate-600 text-xs hover:bg-slate-200 transition cursor-pointer disabled:opacity-50"
+                            >
+                                Volver
                             </button>
                         </div>
                     </div>
