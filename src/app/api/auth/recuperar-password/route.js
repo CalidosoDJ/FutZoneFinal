@@ -3,9 +3,10 @@ import crypto from "crypto";
 import nodemailer from "nodemailer";
 import mysql from "mysql2/promise";
 
-const pool = mysql.createPool(process.env.DATABASE_URL);
+export const dynamic = "force-dynamic";
 
 export async function POST(request) {
+    let connection;
     try {
         const { email } = await request.json();
 
@@ -16,16 +17,28 @@ export async function POST(request) {
             );
         }
 
+        if (!process.env.DATABASE_URL) {
+            return NextResponse.json(
+                { message: "DATABASE_URL no está configurada en el servidor." },
+                { status: 500 }
+            );
+        }
+
+        const isAiven = process.env.DATABASE_URL.includes("aivencloud.com");
+        connection = await mysql.createConnection({
+            uri: process.env.DATABASE_URL,
+            ...(isAiven ? { ssl: { rejectUnauthorized: false } } : {}),
+        });
+
         const emailLimpio = String(email).trim().toLowerCase();
 
         // 1. Buscar usuario en MySQL por correo
-        const [rows] = await pool.execute(
+        const [rows] = await connection.execute(
             "SELECT id_usuario, nombre_completo FROM usuarios WHERE LOWER(email) = ?",
             [emailLimpio]
         );
 
         if (rows.length === 0) {
-            // Mensaje neutro por seguridad para no revelar qué correos existen
             return NextResponse.json(
                 { message: "Si el correo está registrado en FutZone, recibirás las instrucciones en breve." },
                 { status: 200 }
@@ -37,11 +50,10 @@ export async function POST(request) {
         // 2. Generar token único de 32 bytes y expira en 60 minutos
         const resetToken = crypto.randomBytes(32).toString("hex");
         const expiresDate = new Date(Date.now() + 60 * 60 * 1000);
-        // Formatear para MySQL YYYY-MM-DD HH:MM:SS
-        const expiresFormatted = expiresDate.toISOString().slice(0, 19).replace('T', ' ');
+        const expiresFormatted = expiresDate.toISOString().slice(0, 19).replace("T", " ");
 
-        // 3. Guardar token y fecha de expiración en la base de datos MySQL (futzone2)
-        await pool.execute(
+        // 3. Guardar token y fecha de expiración en MySQL
+        await connection.execute(
             "UPDATE usuarios SET reset_token = ?, reset_token_expires = ? WHERE LOWER(email) = ?",
             [resetToken, expiresFormatted, emailLimpio]
         );
@@ -57,13 +69,21 @@ export async function POST(request) {
             },
         });
 
-        const appUrl = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000";
+        const origin = request.headers.get("origin");
+        const appUrl =
+            process.env.NEXT_PUBLIC_APP_URL ||
+            (process.env.VERCEL_PROJECT_PRODUCTION_URL
+                ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+                : null) ||
+            origin ||
+            "http://localhost:3000";
+
         const resetUrl = `${appUrl}/reset-password?token=${resetToken}`;
 
-        // 5. Enviar Correo Dinámico al destinatario (to: emailLimpio)
+        // 5. Enviar Correo Dinámico al destinatario
         await transporter.sendMail({
             from: `FutZone <${process.env.EMAIL_HOST_USER || "joaquiduvan61@gmail.com"}>`,
-            to: emailLimpio, // 👈 Correo dinámico del usuario
+            to: emailLimpio,
             subject: "⚽ Restablece tu contraseña - FutZone",
             html: `
                 <div style="font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 600px; margin: 0 auto; background-color: #090d16; padding: 25px; border-radius: 20px; border: 1px solid #1e293b;">
@@ -107,5 +127,9 @@ export async function POST(request) {
             { message: error.message || "Error interno del servidor al procesar el correo." },
             { status: 500 }
         );
+    } finally {
+        if (connection) {
+            await connection.end();
+        }
     }
 }
