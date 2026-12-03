@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 
+export const dynamic = "force-dynamic";
+
 export async function POST(request) {
     try {
         const { token, newPassword } = await request.json();
@@ -11,9 +13,9 @@ export async function POST(request) {
             );
         }
 
-        const djangoUrl = process.env.NEXT_PUBLIC_API_URL
-            ? `${process.env.NEXT_PUBLIC_API_URL}/usuarios/reset-password/`
-            : (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/usuarios/reset-password/";
+        const baseUrl = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000").replace(/\/+$/, "");
+        const apiBase = baseUrl.endsWith("/api") ? baseUrl : `${baseUrl}/api`;
+        const djangoUrl = `${apiBase}/usuarios/reset-password/`;
 
         // Reenvío seguro del token y contraseña hacia Django
         const respuestaDjango = await fetch(djangoUrl, {
@@ -27,7 +29,13 @@ export async function POST(request) {
             }),
         });
 
-        const data = await respuestaDjango.json();
+        const rawText = await respuestaDjango.text();
+        let data = {};
+        try {
+            data = rawText ? JSON.parse(rawText) : {};
+        } catch {
+            data = { message: `Respuesta inesperada del servidor (${respuestaDjango.status}).` };
+        }
 
         if (!respuestaDjango.ok) {
             return NextResponse.json(
