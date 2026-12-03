@@ -3,7 +3,7 @@
 
 import { FaTimes } from "react-icons/fa";
 import { useState, useEffect } from "react";
-import { usemostrarAlerta } from "@/app/context/AlertContext";
+import { useAlert } from "@/app/context/AlertContext";
 
 export default function CanchaModal({
     mostrarModal,
