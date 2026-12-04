@@ -19,7 +19,17 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000/api";
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://futzone-backend.onrender.com").replace(/\/api\/?$/, "");
+const API_URL = `${BASE_URL}/api`;
+
+const obtenerImagenCancha = (ruta) => {
+    if (!ruta) return "/images/ChatIA.png";
+    if (ruta.includes("127.0.0.1:8000") || ruta.includes("localhost:8000")) {
+        return ruta.replace(/^https?:\/\/(127\.0\.0\.1|localhost):8000/, BASE_URL);
+    }
+    if (ruta.startsWith("http") || ruta.startsWith("data:")) return ruta;
+    return `${BASE_URL}/media/${ruta.replace(/^\/?media\//, "")}`;
+};
 
 const obtenerIdUsuario = () => {
     if (typeof window === "undefined") return null;
@@ -510,7 +520,7 @@ export default function ChatBox({ onClose }) {
                                     >
                                         <div className="flex items-center gap-3 p-2.5">
                                             <img
-                                                src={cancha.imagen_url}
+                                                src={obtenerImagenCancha(cancha.imagen_url)}
                                                 alt={cancha.nombre}
                                                 onError={(e) => {
                                                     e.target.src = "/images/ChatIA.png";
