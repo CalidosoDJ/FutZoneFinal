@@ -1,6 +1,7 @@
+import os
 import json
 from datetime import date, timedelta
-import ollama
+from groq import Groq
 from .models import (
     Sede,
     Canchas,
@@ -181,37 +182,40 @@ def stream_mensaje_chatbot(mensaje_usuario: str, id_usuario: int = None, id_conv
     system_prompt = (
         "Eres el asistente virtual oficial de FutZone, un complejo de canchas deportivas en Popayán. "
         "Responde de manera cercana, breve y directa en español. "
-        "Responde únicamente sobre FutZone, reservas de canchas, horarios, pagos, ubicación y torneos. Si preguntan por otro tema, redirige amablemente hacia nuestros servicios deportivos."
+        "Responde únicamente sobre FutZone, reservas de canchas, horarios, pagos, ubicación y torneos. Si preguntan por otro tema, redirige amablemente hacia nuestros servicios deportivos. "
         "Usa ÚNICAMENTE los datos reales proporcionados en el contexto. "
         "Si una cancha aparece en 'HORARIOS YA OCUPADOS' a la hora que pide el cliente, dile que está ocupada "
         "y recomiéndale otra cancha disponible o un horario libre dentro del horario de apertura y cierre. "
-        "Si preguntan por temas ajenos al deporte o a FutZone, redirige amablemente hacia nuestras canchas y torneos. "
         "Métodos de pago aceptados: Efectivo, Nequi, Daviplata, Tarjeta y Transferencia.\n\n"
         + contexto_sql
     )
 
-    historial_ollama = [{'role': 'system', 'content': system_prompt}]
+    historial_chat = [{'role': 'system', 'content': system_prompt}]
     for msg in ultimos_mensajes:
         rol = 'user' if msg.remitente == 'usuario' else 'assistant'
-        historial_ollama.append({'role': rol, 'content': msg.mensaje})
+        historial_chat.append({'role': rol, 'content': msg.mensaje})
 
     respuesta_completa = ""
 
     try:
-        flujo = ollama.chat(
-            model='llama3.2',
-            messages=historial_ollama,
-            stream=True
+        client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+        flujo = client.chat.completions.create(
+            model="llama-3.3-70b-versatile",
+            messages=historial_chat,
+            stream=True,
+            temperature=0.4,
+            max_tokens=500,
         )
         for chunk in flujo:
-            pedazo = chunk.get('message', {}).get('content', '')
+            pedazo = chunk.choices[0].delta.content or ""
             if pedazo:
                 respuesta_completa += pedazo
                 yield json.dumps({
                     "tipo": "token",
                     "contenido": pedazo
                 }) + "\n"
-    except Exception:
+    except Exception as e:
+        print("Error en chatbot Groq:", repr(e))
         respuesta_completa = (
             "En este momento estoy teniendo un inconveniente técnico para revisar las canchas. "
             "Por favor intenta nuevamente en unos segundos."

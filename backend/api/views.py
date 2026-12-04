@@ -3,7 +3,6 @@ from datetime import timedelta
 from django.core.mail import send_mail
 from django.contrib.auth.hashers import make_password
 from django.utils import timezone
-from openai import OpenAI, OpenAIError
 from django.conf import settings
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework import viewsets, status
@@ -614,68 +613,6 @@ class PublicacionViewSet(viewsets.ModelViewSet):
             serializer.save(imagen_url=ruta)
         else:
             serializer.save()
-
-@api_view(["POST"])
-@permission_classes([AllowAny])
-def asistente(request):
-    mensaje = request.data.get("mensaje", "").strip()
-
-    if not mensaje:
-        return Response(
-            {"error": "Debes escribir un mensaje."},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    if len(mensaje) > 2000:
-        return Response(
-            {"error": "El mensaje es demasiado largo."},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-
-    if not settings.OPENAI_API_KEY:
-        return Response(
-            {"error": "El asistente no está configurado."},
-            status=status.HTTP_503_SERVICE_UNAVAILABLE
-        )
-
-    try:
-        cliente = OpenAI(api_key=settings.OPENAI_API_KEY)
-
-        respuesta = cliente.responses.create(
-            model="gpt-5.5",
-            instructions="""
-            Eres el asistente virtual oficial de FutZone,
-            una plataforma para reservar canchas sintéticas
-            de fútbol en Popayán, Colombia.
-
-            Responde en español, de forma amable, clara y breve.
-            Ayuda con preguntas sobre reservas, pagos, canchas,
-            sedes y funcionamiento de FutZone.
-
-            No inventes precios, horarios, disponibilidad ni
-            información que no conozcas.
-            No afirmes que has creado, cancelado o modificado
-            una reserva o un pago.
-            Si no conoces un dato, indícalo claramente y
-            recomienda contactar con el administrador.
-            """,
-            input=mensaje
-        )
-
-        return Response({
-            "respuesta": respuesta.output_text
-        })
-
-    except OpenAIError as e:
-      print("ERROR OPENAI:", type(e).__name__)
-      print("DETALLE:", str(e))
-      print("CODIGO:", getattr(e, "code", None))
-      print("ESTADO:", getattr(e, "status_code", None))
-
-    return Response(
-        {"error": "Error de conexión con OpenAI."},
-        status=status.HTTP_502_BAD_GATEWAY
-    )
 
 # AUTENTICACIÓN CON GOOGLE EN MODELO DE USUARIOS
 GOOGLE_CLIENT_ID = "1064991779486-2877c5ghm1oc1hgkpg61vh089m3hbdaf.apps.googleusercontent.com"
