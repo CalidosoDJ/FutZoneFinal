@@ -14,12 +14,17 @@ import PromocionModal from "./PromocionModal";
 import VerPromocionModal from "./VerPromocionModal";
 import { useAlert } from "@/app/context/AlertContext";
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/publicaciones/";
+const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://futzone-backend.onrender.com").replace(/\/api\/?$/, "");
+const API_URL = `${BASE_URL}/api/publicaciones/`;
 
 const obtenerImagen = (ruta) => {
   if (!ruta) return "";
-  if (ruta.startsWith("data:") || ruta.startsWith("http")) return ruta;
-  return `http://127.0.0.1:8000/media/${ruta.replace(/^\/?media\//, "")}`;
+  if (ruta.startsWith("data:")) return ruta;
+  if (ruta.includes("127.0.0.1:8000") || ruta.includes("localhost:8000")) {
+    return ruta.replace(/^https?:\/\/(127\.0\.0\.1|localhost):8000/, BASE_URL);
+  }
+  if (ruta.startsWith("http")) return ruta;
+  return `${BASE_URL}/media/${ruta.replace(/^\/?media\//, "")}`;
 };
 
 export default function PromocionesComponent() {
