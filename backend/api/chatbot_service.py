@@ -139,7 +139,7 @@ def seleccionar_tarjetas_canchas(texto_bot: str, mensaje_usuario: str, canchas: 
             "nombre": c.nombre,
             "tipo": c.id_tipo.nombre,
             "precio_hora": float(c.precio_hora),
-            "imagen_url": c.imagen_url or "/images/cancha-default.jpg",
+            "imagen_url": c.imagen_url or "/canchas/logofut.jpeg",
         }
         for c in canchas_mencionadas[:3]
     ]
@@ -199,8 +199,27 @@ def stream_mensaje_chatbot(mensaje_usuario: str, id_usuario: int = None, id_conv
 
     try:
         client = Groq(api_key=os.getenv("GROQ_API_KEY"))
+
+        # Modelos candidatos activos en Groq (rápido primero)
+        modelos_candidatos = [
+            "llama-3.1-8b-instant",
+            "openai/gpt-oss-20b",
+            "openai/gpt-oss-120b",
+            "qwen/qwen3-32b",
+        ]
+
+        # Si ninguno funciona o para asegurar uno habilitado en tu cuenta, tomamos el primero disponible
+        try:
+            disponibles = [
+                m.id for m in client.models.list().data
+                if "whisper" not in m.id and "guard" not in m.id and "tts" not in m.id
+            ]
+            modelo_elegido = next((m for m in modelos_candidatos if m in disponibles), disponibles[0])
+        except Exception:
+            modelo_elegido = "llama-3.1-8b-instant"
+
         flujo = client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=modelo_elegido,
             messages=historial_chat,
             stream=True,
             temperature=0.4,
