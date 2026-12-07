@@ -11,6 +11,7 @@ export default function FooterWrapper() {
     "/registro",
     "/admin",
     "/register",
+    "/canchas",
   ];
 
   const ocultarFooter = rutasOcultas.some(
