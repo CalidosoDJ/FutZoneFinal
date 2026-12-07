@@ -40,7 +40,7 @@ def construir_contexto_futzone() -> tuple[str, list]:
     # 2. Canchas y precios
     canchas = list(Canchas.objects.select_related('id_tipo').all())
     lista_canchas = "\n".join([
-        f"- [ID:{c.id_cancha}] {c.nombre} | Tipo: {c.id_tipo.nombre} | "
+        f"- {c.nombre} | Tipo: {c.id_tipo.nombre} | "
         f"Precio: ${c.precio_hora:,.0f}/hora | Estado actual: {c.estado}"
         for c in canchas
     ]) or "No hay canchas registradas."
@@ -180,15 +180,17 @@ def stream_mensaje_chatbot(mensaje_usuario: str, id_usuario: int = None, id_conv
     contexto_sql, canchas_db = construir_contexto_futzone()
 
     system_prompt = (
-        "Eres el asistente virtual oficial de FutZone, un complejo de canchas deportivas en Popayán. "
-        "Responde de manera cercana, breve y directa en español. "
-        "Responde únicamente sobre FutZone, reservas de canchas, horarios, pagos, ubicación y torneos. Si preguntan por otro tema, redirige amablemente hacia nuestros servicios deportivos. "
-        "Usa ÚNICAMENTE los datos reales proporcionados en el contexto. "
-        "Si una cancha aparece en 'HORARIOS YA OCUPADOS' a la hora que pide el cliente, dile que está ocupada "
-        "y recomiéndale otra cancha disponible o un horario libre dentro del horario de apertura y cierre. "
-        "Métodos de pago aceptados: Efectivo, Nequi, Daviplata, Tarjeta y Transferencia.\n\n"
-        + contexto_sql
-    )
+    "Eres el asistente virtual oficial de FutZone, un complejo de canchas deportivas en Popayán Sede el Cubo. "
+    "Responde de manera cercana, breve y directa en español. "
+    "Responde únicamente sobre FutZone, reservas de canchas, horarios, pagos, ubicación y torneos. "
+    "Si preguntan por otro tema, redirige amablemente hacia nuestros servicios deportivos. "
+    "Usa ÚNICAMENTE los datos reales proporcionados en el contexto. "
+    "Nunca menciones IDs internos de base de datos ni muestres campos que digan 'No registrado'. "
+    "Si una cancha aparece en 'HORARIOS YA OCUPADOS' a la hora que pide el cliente, dile que está ocupada "
+    "y recomiéndale otra cancha disponible o un horario libre dentro del horario de apertura y cierre. "
+    "Métodos de pago aceptados: Efectivo en el punto fisico y por transferencia Nequi.\n\n"
+    + contexto_sql
+)
 
     historial_chat = [{'role': 'system', 'content': system_prompt}]
     for msg in ultimos_mensajes:

@@ -21,9 +21,10 @@ import Image from "next/image";
 
 const BASE_URL = (process.env.NEXT_PUBLIC_API_URL || "https://futzone-backend.onrender.com").replace(/\/api\/?$/, "");
 const API_URL = `${BASE_URL}/api`;
+const IMAGEN_RESPALDO = `${BASE_URL}/media/canchas/logofut.jpeg`;
 
 const obtenerImagenCancha = (ruta) => {
-    if (!ruta) return "/images/ChatIA.png";
+    if (!ruta) return IMAGEN_RESPALDO;
     if (ruta.includes("127.0.0.1:8000") || ruta.includes("localhost:8000")) {
         return ruta.replace(/^https?:\/\/(127\.0\.0\.1|localhost):8000/, BASE_URL);
     }
@@ -523,7 +524,8 @@ export default function ChatBox({ onClose }) {
                                                 src={obtenerImagenCancha(cancha.imagen_url)}
                                                 alt={cancha.nombre}
                                                 onError={(e) => {
-                                                    e.target.src = "/images/ChatIA.png";
+                                                    e.currentTarget.onerror = null;
+                                                    e.currentTarget.src = IMAGEN_RESPALDO;
                                                 }}
                                                 className="w-16 h-16 rounded-xl object-cover shrink-0 border border-slate-700 bg-slate-900"
                                             />
