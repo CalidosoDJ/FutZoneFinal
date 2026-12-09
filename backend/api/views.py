@@ -90,7 +90,13 @@ class PagoViewSet(viewsets.ModelViewSet):
 
     def perform_create(self, serializer):
         metodo = serializer.validated_data["metodo_pago"]
-        estado_inicial = "Pendiente" if metodo == "Nequi" else "Pagado"
+        es_admin = str(self.request.data.get("confirmado_admin", "")).lower() in ("true", "1")
+
+        # Si el admin registra el efectivo en persona, queda Pagado; si lo solicita el jugador, queda Pendiente
+        if metodo == "Efectivo" and es_admin:
+            estado_inicial = "Pagado"
+        else:
+            estado_inicial = "Pendiente"
 
         comprobante_url = serializer.validated_data.get("comprobante_url", "")
         archivo = self.request.FILES.get("comprobante")
@@ -107,8 +113,8 @@ class PagoViewSet(viewsets.ModelViewSet):
             comprobante_url=comprobante_url,
         )
 
-        # Actualizar estado de la reserva según el método
-        if metodo != "Nequi":
+        # Solo confirmar la reserva si el pago nació como Pagado
+        if estado_inicial == "Pagado":
             pago.id_reserva.estado = "Confirmada"
         else:
             pago.id_reserva.estado = "Pendiente"
@@ -119,7 +125,7 @@ class PagoViewSet(viewsets.ModelViewSet):
 
         crear_notificacion(
             usuario=usuario,
-            titulo="Pago registrado",
+            titulo="Pago confirmado" if estado_inicial == "Pagado" else "Solicitud de pago registrada",
             mensaje=(
                 f"Registramos tu pago de ${pago.monto} "
                 f"para la reserva de {cancha.nombre}. "

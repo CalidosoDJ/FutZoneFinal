@@ -14,6 +14,8 @@ import {
     FaEye,
     FaTrash,
     FaPlus,
+    FaCheck,
+    FaTimes,
 } from "react-icons/fa";
 
 const API_PAGOS = (process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000") + "/api/pagos/";
@@ -268,13 +270,33 @@ export default function PagosComponent() {
                                             </span>
                                         </td>
                                         <td>
-                                            <div className="flex justify-center gap-4 text-lg">
+                                            <div className="flex justify-center items-center gap-3 text-lg">
+                                                {p.estado === "Pendiente" && (
+                                                    <>
+                                                        <button
+                                                            onClick={() => aprobarPago(p.id)}
+                                                            title="Aprobar pago y confirmar reserva"
+                                                            className="text-green-600 hover:text-green-800 cursor-pointer"
+                                                        >
+                                                            <FaCheck />
+                                                        </button>
+
+                                                        <button
+                                                            onClick={() => rechazarPago(p.id)}
+                                                            title="Rechazar pago"
+                                                            className="text-amber-600 hover:text-amber-800 cursor-pointer"
+                                                        >
+                                                            <FaTimes />
+                                                        </button>
+                                                    </>
+                                                )}
+
                                                 <button
                                                     onClick={() => {
                                                         setPagoSeleccionado(p);
                                                         setMostrarDetalle(true);
                                                     }}
-                                                    title="Ver comprobante y gestionar estado"
+                                                    title="Ver detalle y gestionar estado"
                                                     className="text-blue-600 hover:text-blue-800 cursor-pointer"
                                                 >
                                                     <FaEye />

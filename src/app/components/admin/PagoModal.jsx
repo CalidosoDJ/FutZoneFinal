@@ -243,6 +243,10 @@ export default function PagoModal({
             formData.append("monto", formulario.valor);
             formData.append("metodo_pago", formulario.metodo);
 
+            if (formulario.metodo === "Efectivo") {
+                formData.append("confirmado_admin", "true");
+            }
+
             if (formulario.metodo === "Nequi" && archivoComprobante) {
                 formData.append("comprobante", archivoComprobante);
             }
