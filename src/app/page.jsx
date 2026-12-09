@@ -1,55 +1,82 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useEffect, useState, Suspense, useRef } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 
 import NavBar from "@/app/components/publico/NavBar";
 import ContenidoPrincipal from "@/app/components/publico/ContenidoPrincipal";
+import ComoFunciona from "@/app/components/publico/como_funciona";
 import Footer from "@/app/components/publico/Footer";
 import SplashScreen from "./components/publico/SplashScreen";
 
-export default function Home() {
-    const router = useRouter();
-    const [mostrarSplash, setMostrarSplash] = useState(true);
+function ContenidoHome() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
 
-    // VALIDACIÓN DE SESIÓN EN EL HOME
-    useEffect(() => {
-        const usuarioLogueado = localStorage.getItem("usuarioLogueado");
+  const omitirSplash = searchParams.get("omitirSplash") === "true";
 
-        if (usuarioLogueado) {
-            try {
-                const user = JSON.parse(usuarioLogueado);
+  const [splashFinalizado, setSplashFinalizado] = useState(false);
 
-                // Redirigir según el rol del usuario para evitar el acceso al Home si ya hay sesión
-                if (user.rol === "admin") {
-                    router.replace("/admin");
-                } else if (user.rol === "arbitro") {
-                    router.replace("/arbitro/dashboard");
-                } else {
-                    router.replace("/dashboard");
-                }
-            } catch (e) {
-                // Si el formato de localStorage está corrupto, limpiarlo
-                localStorage.removeItem("usuarioLogueado");
-            }
-        }
-    }, [router]);
+  const mostrarSplash = !omitirSplash && !splashFinalizado;
+  const seccionInicializada = useRef(false);
 
-    return (
+  useEffect(() => {
+    if (mostrarSplash || seccionInicializada.current) return;
+
+    if (window.location.hash === "#como-funciona") {
+      seccionInicializada.current = true;
+
+      requestAnimationFrame(() => {
+        document.getElementById("como-funciona")?.scrollIntoView({
+          behavior: "smooth",
+          block: "start",
+        });
+      });
+    }
+  }, [mostrarSplash]);
+  // Validar si existe una sesión activa
+  useEffect(() => {
+    const datosUsuario = localStorage.getItem("usuarioLogueado");
+
+    if (!datosUsuario) return;
+
+    try {
+      const usuario = JSON.parse(datosUsuario);
+
+      // Redirigir según el rol del usuario
+      if (usuario.rol === "admin") {
+        router.replace("/admin");
+      } else if (usuario.rol === "arbitro") {
+        router.replace("/arbitro/dashboard");
+      } else {
+        router.replace("/dashboard");
+      }
+    } catch (error) {
+      console.error("Error al validar la sesión:", error);
+      localStorage.removeItem("usuarioLogueado");
+    }
+  }, [router]);
+
+  return (
+    <>
+      {mostrarSplash ? (
+        <SplashScreen onFinish={() => setSplashFinalizado(true)} />
+      ) : (
         <>
-            {mostrarSplash ? (
-                <SplashScreen
-                    onFinish={() => setMostrarSplash(false)}
-                />
-            ) : (
-                <>
-                    <NavBar />
-
-                    <ContenidoPrincipal />
-
-                    <Footer />
-                </>
-            )}
+          <NavBar />
+          <ContenidoPrincipal />
+          <ComoFunciona />
+          <Footer />
         </>
-    );
+      )}
+    </>
+  );
+}
+
+export default function Home() {
+  return (
+    <Suspense fallback={null}>
+      <ContenidoHome />
+    </Suspense>
+  );
 }

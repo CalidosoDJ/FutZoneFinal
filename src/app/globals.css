@@ -48,9 +48,11 @@ body {
   animation: fadeIn .3s ease;
 
 }
+html {
+  scroll-behavior: smooth;
+}
 
-/* scroll sidebar admin */
-/* Scrollbar moderno del sidebar */
+/* Scroll del sidebar de administración */
 .admin-sidebar-scroll {
   scrollbar-width: thin;
   scrollbar-color: transparent transparent;
